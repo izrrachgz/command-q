@@ -4,9 +4,9 @@
     "net10.0": {
       "WolverineFx": {
         "type": "Direct",
-        "requested": "[6.65.1, )",
-        "resolved": "6.65.1",
-        "contentHash": "e1QGJy/kn+N5T5L40jJFWvj1pyHiXkVT5w2F4yLvnjiDrQmchO+Cyixgbjfvh08WfLm1iYyhjATos0Q024jKSQ==",
+        "requested": "[6.67.0, )",
+        "resolved": "6.67.0",
+        "contentHash": "Q3zxrox9IDcy0pLwE44MBfb1cdzeGytGkBRZZGzZQWO0YahMDOG0ZQIB7ncvSSZGQpB0Fe+Y3dQf8oB59EW08w==",
         "dependencies": {
           "Cronos": "0.11.0",
           "JasperFx": "2.102.0",
@@ -470,9 +470,9 @@
     "net11.0": {
       "WolverineFx": {
         "type": "Direct",
-        "requested": "[6.65.1, )",
-        "resolved": "6.65.1",
-        "contentHash": "e1QGJy/kn+N5T5L40jJFWvj1pyHiXkVT5w2F4yLvnjiDrQmchO+Cyixgbjfvh08WfLm1iYyhjATos0Q024jKSQ==",
+        "requested": "[6.67.0, )",
+        "resolved": "6.67.0",
+        "contentHash": "Q3zxrox9IDcy0pLwE44MBfb1cdzeGytGkBRZZGzZQWO0YahMDOG0ZQIB7ncvSSZGQpB0Fe+Y3dQf8oB59EW08w==",
         "dependencies": {
           "Cronos": "0.11.0",
           "JasperFx": "2.102.0",
