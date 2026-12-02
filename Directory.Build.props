@@ -2,7 +2,7 @@
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Common' or '$(MSBuildProjectName)' == 'Cqrs' or '$(MSBuildProjectName)' == 'Localization' or '$(MSBuildProjectName)' == 'Messaging' or '$(MSBuildProjectName)' == 'Messaging.Wolverine.RabbitMq' or '$(MSBuildProjectName)' == 'Persistence' or '$(MSBuildProjectName)' == 'Time'">
     <IsPackable>true</IsPackable>
     <PackageId>CommandQ.$(MSBuildProjectName)</PackageId>
-    <Version>0.4.1</Version>
+    <Version>0.4.2</Version>
     <Authors>CommandQ</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/izrrachgz/command-q</PackageProjectUrl>
