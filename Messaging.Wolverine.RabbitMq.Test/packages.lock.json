@@ -441,11 +441,11 @@
       },
       "WolverineFx.Newtonsoft": {
         "type": "Transitive",
-        "resolved": "6.65.1",
-        "contentHash": "L5n+IKhz+WgTS8hmeGTyyVjG1BQXSGhZwsipKXnuQ75nJj+1UXIVdswx0OWhLput0kLvTiO6cVwuzyKlNcgnUw==",
+        "resolved": "6.67.0",
+        "contentHash": "w4NJcY099e8nwwAmGMtwWeJ7t3DffOyeh0I4XKcaBoSXTL2hef+dH6DMLPQcIF+wN+JiJkKdjiAjq/O/v64+IA==",
         "dependencies": {
           "Newtonsoft.Json": "13.0.3",
-          "WolverineFx": "6.65.1"
+          "WolverineFx": "6.67.0"
         }
       },
       "xunit.analyzers": {
@@ -522,9 +522,9 @@
       "CommandQ.Messaging.Wolverine.RabbitMQ": {
         "type": "Project",
         "dependencies": {
-          "CommandQ.Messaging": "[0.4.1, )",
-          "WolverineFx": "[6.65.1, )",
-          "WolverineFx.RabbitMQ": "[6.65.1, )"
+          "CommandQ.Messaging": "[0.4.2, )",
+          "WolverineFx": "[6.67.0, )",
+          "WolverineFx.RabbitMQ": "[6.67.0, )"
         }
       },
       "Microsoft.Extensions.Caching.Memory": {
@@ -610,9 +610,9 @@
       },
       "WolverineFx": {
         "type": "CentralTransitive",
-        "requested": "[6.65.1, )",
-        "resolved": "6.65.1",
-        "contentHash": "e1QGJy/kn+N5T5L40jJFWvj1pyHiXkVT5w2F4yLvnjiDrQmchO+Cyixgbjfvh08WfLm1iYyhjATos0Q024jKSQ==",
+        "requested": "[6.67.0, )",
+        "resolved": "6.67.0",
+        "contentHash": "Q3zxrox9IDcy0pLwE44MBfb1cdzeGytGkBRZZGzZQWO0YahMDOG0ZQIB7ncvSSZGQpB0Fe+Y3dQf8oB59EW08w==",
         "dependencies": {
           "Cronos": "0.11.0",
           "JasperFx": "2.102.0",
@@ -632,13 +632,13 @@
       },
       "WolverineFx.RabbitMQ": {
         "type": "CentralTransitive",
-        "requested": "[6.65.1, )",
-        "resolved": "6.65.1",
-        "contentHash": "7uYb+I/LJADYyTji33hkh+dHmgcXIRxs9wgV8vFGVAodXfWo5WPbHuZvxysqmYsg4o7A+VdO8F534ZuP5BQXBg==",
+        "requested": "[6.67.0, )",
+        "resolved": "6.67.0",
+        "contentHash": "fLPzu9aIfBo2RCvwPjVf7GMjXrTOXdn2v1jrRubaDD2+bbJx6BSamQh63O9+l5SIxn87YgHOFbekglbjaOv9NQ==",
         "dependencies": {
           "RabbitMQ.Client": "7.2.2",
-          "WolverineFx": "6.65.1",
-          "WolverineFx.Newtonsoft": "6.65.1"
+          "WolverineFx": "6.67.0",
+          "WolverineFx.Newtonsoft": "6.67.0"
         }
       }
     },
@@ -998,11 +998,11 @@
       },
       "WolverineFx.Newtonsoft": {
         "type": "Transitive",
-        "resolved": "6.65.1",
-        "contentHash": "L5n+IKhz+WgTS8hmeGTyyVjG1BQXSGhZwsipKXnuQ75nJj+1UXIVdswx0OWhLput0kLvTiO6cVwuzyKlNcgnUw==",
+        "resolved": "6.67.0",
+        "contentHash": "w4NJcY099e8nwwAmGMtwWeJ7t3DffOyeh0I4XKcaBoSXTL2hef+dH6DMLPQcIF+wN+JiJkKdjiAjq/O/v64+IA==",
         "dependencies": {
           "Newtonsoft.Json": "13.0.3",
-          "WolverineFx": "6.65.1"
+          "WolverineFx": "6.67.0"
         }
       },
       "xunit.analyzers": {
@@ -1079,9 +1079,9 @@
       "CommandQ.Messaging.Wolverine.RabbitMQ": {
         "type": "Project",
         "dependencies": {
-          "CommandQ.Messaging": "[0.4.1, )",
-          "WolverineFx": "[6.65.1, )",
-          "WolverineFx.RabbitMQ": "[6.65.1, )"
+          "CommandQ.Messaging": "[0.4.2, )",
+          "WolverineFx": "[6.67.0, )",
+          "WolverineFx.RabbitMQ": "[6.67.0, )"
         }
       },
       "Microsoft.Extensions.Caching.Memory": {
@@ -1119,9 +1119,9 @@
       },
       "WolverineFx": {
         "type": "CentralTransitive",
-        "requested": "[6.65.1, )",
-        "resolved": "6.65.1",
-        "contentHash": "e1QGJy/kn+N5T5L40jJFWvj1pyHiXkVT5w2F4yLvnjiDrQmchO+Cyixgbjfvh08WfLm1iYyhjATos0Q024jKSQ==",
+        "requested": "[6.67.0, )",
+        "resolved": "6.67.0",
+        "contentHash": "Q3zxrox9IDcy0pLwE44MBfb1cdzeGytGkBRZZGzZQWO0YahMDOG0ZQIB7ncvSSZGQpB0Fe+Y3dQf8oB59EW08w==",
         "dependencies": {
           "Cronos": "0.11.0",
           "JasperFx": "2.102.0",
@@ -1139,13 +1139,13 @@
       },
       "WolverineFx.RabbitMQ": {
         "type": "CentralTransitive",
-        "requested": "[6.65.1, )",
-        "resolved": "6.65.1",
-        "contentHash": "7uYb+I/LJADYyTji33hkh+dHmgcXIRxs9wgV8vFGVAodXfWo5WPbHuZvxysqmYsg4o7A+VdO8F534ZuP5BQXBg==",
+        "requested": "[6.67.0, )",
+        "resolved": "6.67.0",
+        "contentHash": "fLPzu9aIfBo2RCvwPjVf7GMjXrTOXdn2v1jrRubaDD2+bbJx6BSamQh63O9+l5SIxn87YgHOFbekglbjaOv9NQ==",
         "dependencies": {
           "RabbitMQ.Client": "7.2.2",
-          "WolverineFx": "6.65.1",
-          "WolverineFx.Newtonsoft": "6.65.1"
+          "WolverineFx": "6.67.0",
+          "WolverineFx.Newtonsoft": "6.67.0"
         }
       }
     }
