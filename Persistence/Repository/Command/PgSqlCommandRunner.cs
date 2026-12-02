@@ -47,14 +47,8 @@ namespace Persistence.Repository.Command
         /// <summary>
         /// Opens a PostgreSQL connection.
         /// </summary>
-        public async Task<IDbConnection> GetConnection(CancellationToken cancellationToken = default)
-        {
-            var connection = new NpgsqlConnection(ConnectionString);
-
-            await connection.OpenAsync(cancellationToken);
-
-            return connection;
-        }
+        public Task<IDbConnection> GetConnection(CancellationToken cancellationToken = default) =>
+            CommandConnection.OpenAsync(ConnectionString, static value => new NpgsqlConnection(value), cancellationToken);
 
         /// <summary>
         /// Executes a batch of PostgreSQL commands concurrently.
@@ -167,41 +161,7 @@ namespace Persistence.Repository.Command
 
             try
             {
-                await using var writer = await connection.BeginBinaryImportAsync($@"COPY ""{table}"" ({joinedColumns}) FROM STDIN BINARY", cancellationToken);
-
-                foreach (var row in rows)
-                {
-                    await writer.StartRowAsync(cancellationToken);
-                    foreach (var column in columns)
-                    {
-                        object? value = row[column];
-
-                        if (value == null)
-                        {
-                            await writer.WriteNullAsync(cancellationToken);
-                            continue;
-                        }
-
-                        var type = schema.FirstOrDefault(s => s.ColumnName == column);
-
-                        if (type is not null && type.NpgsqlDbType is not null)
-                        {
-                            await writer.WriteAsync(value, type.NpgsqlDbType.Value, cancellationToken);
-                            continue;
-                        }
-
-                        if (type is not null && type.NpgsqlDbType is null && type.DataTypeName.Equals(@"public.vector"))
-                        {
-                            await writer.WriteAsync(value, @"vector", cancellationToken);
-                            continue;
-                        }
-
-                        await writer.WriteAsync(value, cancellationToken);
-                    }
-                }
-
-                await writer.CompleteAsync(cancellationToken);
-
+                await WriteCopyRows(connection, table, joinedColumns, columns, rows, schema, cancellationToken);
                 return new(true, CommandConstants.CopyCompleted);
             }
             catch (OperationCanceledException)
@@ -244,39 +204,7 @@ namespace Persistence.Repository.Command
                     schema = reader.GetColumnSchema();
                 }
 
-                await using var writer = await pgTransaction.Connection.BeginBinaryImportAsync(
-                    $@"COPY ""{table}"" ({joinedColumns}) FROM STDIN BINARY",
-                    cancellationToken);
-                foreach (Dictionary<string, object?> row in rows)
-                {
-                    await writer.StartRowAsync(cancellationToken);
-                    foreach (string column in columns)
-                    {
-                        object? value = row[column];
-                        if (value is null)
-                        {
-                            await writer.WriteNullAsync(cancellationToken);
-                            continue;
-                        }
-
-                        NpgsqlDbColumn? type = schema.FirstOrDefault(candidate => candidate.ColumnName == column);
-                        if (type?.NpgsqlDbType is not null)
-                        {
-                            await writer.WriteAsync(value, type.NpgsqlDbType.Value, cancellationToken);
-                            continue;
-                        }
-
-                        if (type is not null && type.DataTypeName.Equals(@"public.vector", StringComparison.Ordinal))
-                        {
-                            await writer.WriteAsync(value, @"vector", cancellationToken);
-                            continue;
-                        }
-
-                        await writer.WriteAsync(value, cancellationToken);
-                    }
-                }
-
-                await writer.CompleteAsync(cancellationToken);
+                await WriteCopyRows(pgTransaction.Connection, table, joinedColumns, columns, rows, schema, cancellationToken);
                 return new(true, CommandConstants.CopyCompleted);
             }
             catch (OperationCanceledException)
@@ -289,6 +217,45 @@ namespace Persistence.Repository.Command
                 Logger.CommandFailed(e);
                 return new(false, CommandConstants.ErrorDuringCopy);
             }
+        }
+
+        private static async Task WriteCopyRows(
+            NpgsqlConnection connection,
+            string table,
+            string joinedColumns,
+            string[] columns,
+            Dictionary<string, object?>[] rows,
+            IReadOnlyList<NpgsqlDbColumn> schema,
+            CancellationToken cancellationToken)
+        {
+            var schemaByName = new Dictionary<string, NpgsqlDbColumn>(schema.Count, StringComparer.Ordinal);
+            foreach (var column in schema)
+            {
+                if (column.ColumnName is string name)
+                    schemaByName.TryAdd(name, column);
+            }
+
+            var copyColumns = columns.Select(name => (Name: name, Type: schemaByName.GetValueOrDefault(name))).ToArray();
+            await using var writer = await connection.BeginBinaryImportAsync(
+                $@"COPY ""{table}"" ({joinedColumns}) FROM STDIN BINARY", cancellationToken);
+            foreach (var row in rows)
+            {
+                await writer.StartRowAsync(cancellationToken);
+                foreach (var column in copyColumns)
+                {
+                    object? value = row[column.Name];
+                    if (value is null)
+                        await writer.WriteNullAsync(cancellationToken);
+                    else if (column.Type?.NpgsqlDbType is { } dbType)
+                        await writer.WriteAsync(value, dbType, cancellationToken);
+                    else if (string.Equals(column.Type?.DataTypeName, "public.vector", StringComparison.Ordinal))
+                        await writer.WriteAsync(value, "vector", cancellationToken);
+                    else
+                        await writer.WriteAsync(value, cancellationToken);
+                }
+            }
+
+            await writer.CompleteAsync(cancellationToken);
         }
 
         private async Task<List<object>> ExecuteCommand(QueryCommand command, CancellationToken cancellationToken)

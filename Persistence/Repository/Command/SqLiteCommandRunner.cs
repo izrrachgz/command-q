@@ -46,14 +46,8 @@ namespace Persistence.Repository.Command
         /// <summary>
         /// Opens a SQLite connection.
         /// </summary>
-        public async Task<IDbConnection> GetConnection(CancellationToken cancellationToken = default)
-        {
-            var connection = new SQLiteConnection(ConnectionString);
-
-            await connection.OpenAsync(cancellationToken);
-
-            return connection;
-        }
+        public Task<IDbConnection> GetConnection(CancellationToken cancellationToken = default) =>
+            CommandConnection.OpenAsync(ConnectionString, static value => new SQLiteConnection(value), cancellationToken);
 
         /// <summary>
         /// Executes a batch of SQLite commands concurrently.

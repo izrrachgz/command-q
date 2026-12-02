@@ -4,15 +4,19 @@ using Localization.Configuration;
 using Localization.Abstractions;
 using Localization.Serialization;
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 
 namespace Localization.Providers
 {
     /// <summary>
-    /// Resolves localized text from JSON locale files with a shared cache per culture and locale path.
+    /// Resolves localized text from JSON locale files cached for the lifetime of the localization options.
     /// </summary>
     public sealed class JsonTextProvider : ITextProvider
     {
-        private static readonly ConcurrentDictionary<string, IReadOnlyDictionary<string, string>> Cache = [];
+        private static readonly ConditionalWeakTable<LocalizationOptions,
+            ConcurrentDictionary<(string Path, string Culture), IReadOnlyDictionary<string, string>>> Caches = new();
+
+        private readonly ConcurrentDictionary<(string Path, string Culture), IReadOnlyDictionary<string, string>> _cache;
 
         private readonly string _primaryCultureName;
 
@@ -34,12 +38,19 @@ namespace Localization.Providers
         /// <param name="primaryCultureName">Primary culture used to resolve JSON locale values.</param>
         /// <param name="localizationOptions">Localization options containing fallback culture and JSON locale path.</param>
         public JsonTextProvider(string primaryCultureName, LocalizationOptions localizationOptions)
+            : this(primaryCultureName, localizationOptions, localesPath: null)
+        {
+        }
+
+        internal JsonTextProvider(string primaryCultureName, LocalizationOptions localizationOptions, string? localesPath)
         {
             _primaryCultureName = NormalizeCulture(primaryCultureName);
             _fallbackCultureName = NormalizeCulture(localizationOptions.FallbackCulture);
-            _localesPath = Path.IsPathRooted(localizationOptions.JsonLocalesPath)
-                ? localizationOptions.JsonLocalesPath
-                : Path.Combine(AppContext.BaseDirectory, localizationOptions.JsonLocalesPath);
+            string configuredPath = string.IsNullOrWhiteSpace(localesPath) ? localizationOptions.JsonLocalesPath : localesPath;
+            _localesPath = Path.IsPathRooted(configuredPath)
+                ? configuredPath
+                : Path.Combine(AppContext.BaseDirectory, configuredPath);
+            _cache = Caches.GetValue(localizationOptions, static _ => new());
         }
 
         /// <summary>
@@ -65,7 +76,7 @@ namespace Localization.Providers
 
         private string? GetValue(string cultureName, string key)
         {
-            var values = Cache.GetOrAdd($@"{_localesPath}|{cultureName}", _ => Load(cultureName));
+            var values = _cache.GetOrAdd((_localesPath, cultureName), static (location, provider) => provider.Load(location.Culture), this);
 
             return values.TryGetValue(key, out var value) ? value : null;
         }

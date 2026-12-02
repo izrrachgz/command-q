@@ -45,14 +45,8 @@ namespace Persistence.Repository.Command
         /// <summary>
         /// Opens a SQL Server connection.
         /// </summary>
-        public async Task<IDbConnection> GetConnection(CancellationToken cancellationToken = default)
-        {
-            var connection = new SqlConnection(ConnectionString);
-
-            await connection.OpenAsync(cancellationToken);
-
-            return connection;
-        }
+        public Task<IDbConnection> GetConnection(CancellationToken cancellationToken = default) =>
+            CommandConnection.OpenAsync(ConnectionString, static value => new SqlConnection(value), cancellationToken);
 
         /// <summary>
         /// Executes a batch of SQL Server commands concurrently.

@@ -52,7 +52,7 @@ Example configuration:
 ## Resolution behavior
 
 - `CompositeTextProvider` evaluates sources in `LocalizationOptions.ProviderOrder`.
-- `JsonTextProvider` reads application JSON files by culture and caches each culture/path catalog.
+- `JsonTextProvider` caches each culture/path catalog for the active localization options. Scopes with the same options share catalogs, and a new host or reloaded options can read fresh catalogs.
 - `ResxTextProvider` reads the application-provided `ResourceManager` instances.
 - Resolution uses the active `CurrentUICulture`, then configured fallback behavior.
 - Missing keys return the key itself, making unresolved text visible without throwing.

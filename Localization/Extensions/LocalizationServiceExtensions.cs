@@ -90,13 +90,7 @@ namespace Localization.Extensions
                 if (providerType == LocalizationProviderType.Json)
                 {
                     foreach (var registration in jsonRegistrations)
-                    {
-                        var providerOptions = CopyOptions(options);
-                        if (!string.IsNullOrWhiteSpace(registration.LocalesPath))
-                            providerOptions.JsonLocalesPath = registration.LocalesPath;
-
-                        yield return new JsonTextProvider(primaryCulture.Name, providerOptions);
-                    }
+                        yield return new JsonTextProvider(primaryCulture.Name, options, registration.LocalesPath);
                 }
                 else if (providerType == LocalizationProviderType.Resx && resxResources.Length > 0)
                 {
@@ -121,18 +115,6 @@ namespace Localization.Extensions
                 return CultureInfo.GetCultureInfo(requestedCulture.TwoLetterISOLanguageName);
 
             return CultureInfo.GetCultureInfo(options.DefaultCulture);
-        }
-
-        private static LocalizationOptions CopyOptions(LocalizationOptions options)
-        {
-            return new LocalizationOptions
-            {
-                DefaultCulture = options.DefaultCulture,
-                FallbackCulture = options.FallbackCulture,
-                SupportedCultures = [.. options.SupportedCultures],
-                JsonLocalesPath = options.JsonLocalesPath,
-                ProviderOrder = [.. options.ProviderOrder]
-            };
         }
 
         private static void Validate(LocalizationOptions options)

@@ -68,7 +68,41 @@ public sealed class LocalizationServiceExtensionsTest
         }
     }
 
-    private static ServiceProvider CreateProvider()
+    [Fact]
+    public void Json_Catalog_Should_Be_Shared_Within_A_Host_And_Read_Fresh_By_A_New_Host()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        string path = Path.Combine(directory.FullName, "en-US.json");
+        var previousCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+            File.WriteAllText(path, """{"Greeting":"First"}""");
+            using (var firstHost = CreateProvider(directory.FullName))
+            {
+                Assert.Equal("First", ReadGreeting(firstHost));
+                File.WriteAllText(path, """{"Greeting":"Second"}""");
+                Assert.Equal("First", ReadGreeting(firstHost));
+            }
+
+            using var secondHost = CreateProvider(directory.FullName);
+            Assert.Equal("Second", ReadGreeting(secondHost));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previousCulture;
+            File.Delete(path);
+            directory.Delete();
+        }
+
+        static string ReadGreeting(ServiceProvider provider)
+        {
+            using var scope = provider.CreateScope();
+            return scope.ServiceProvider.GetRequiredService<ITextProvider>().Get("Greeting");
+        }
+    }
+
+    private static ServiceProvider CreateProvider(string? localesPath = null)
     {
         var services = new ServiceCollection();
         services
@@ -78,7 +112,7 @@ public sealed class LocalizationServiceExtensionsTest
                 options.FallbackCulture = "en-US";
                 options.SupportedCultures = ["en-US", "es-ES"];
             })
-            .AddJsonFiles()
+            .AddJsonFiles(localesPath)
             .AddResx(TestResources);
 
         return services.BuildServiceProvider();

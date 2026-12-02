@@ -41,6 +41,8 @@ Inject `ITaskRunner` to execute asynchronous operations with bounded concurrency
 The repository-wide cancellation contract and review checklist are documented in
 [`docs/cancellation.md`](https://github.com/izrrachgz/command-q/blob/main/docs/cancellation.md).
 
+Dispose the HTTP response or multipart content returned by `FileUploader` after use. Streams supplied through `UploadStream` or `FileUploadItem` remain caller-owned, including when an upload fails or is cancelled.
+
 ## Ownership rules
 
 `DateRangeCriteria` represents a reusable inclusive UTC range. `SearchCriteria`

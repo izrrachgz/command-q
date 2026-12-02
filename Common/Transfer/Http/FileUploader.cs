@@ -182,27 +182,45 @@ namespace Common.Transfer.Http
 
         /// <summary>
         /// Creates multipart/form-data content with optional text fields and file parts.
+        /// The caller owns the returned content and the file streams.
         /// </summary>
         public MultipartFormDataContent CreateMultipartContent(IEnumerable<FileUploadItem> files, Dictionary<string, string>? fields = null)
         {
             var multipart = new MultipartFormDataContent();
+            HttpContent? unattached = null;
 
-            foreach (var field in fields ?? [])
-                multipart.Add(new StringContent(field.Value), field.Key);
-
-            foreach (var file in files)
+            try
             {
-                var streamContent = new StreamContent(file.Content);
-                streamContent.Headers.ContentType = new(file.ContentType);
-                ApplyContentHeaders(streamContent);
+                foreach (var field in fields ?? [])
+                {
+                    unattached = new StringContent(field.Value);
+                    multipart.Add(unattached, field.Key);
+                    unattached = null;
+                }
 
-                foreach (var header in file.Headers)
-                    streamContent.Headers.TryAddWithoutValidation(header.Key, header.Value);
+                foreach (var file in files)
+                {
+                    ArgumentNullException.ThrowIfNull(file.Content);
+                    var streamContent = new StreamContent(new BorrowedUploadStream(file.Content));
+                    unattached = streamContent;
+                    streamContent.Headers.ContentType = new(file.ContentType);
+                    ApplyContentHeaders(streamContent);
 
-                multipart.Add(streamContent, file.Name, file.FileName);
+                    foreach (var header in file.Headers)
+                        streamContent.Headers.TryAddWithoutValidation(header.Key, header.Value);
+
+                    multipart.Add(streamContent, file.Name, file.FileName);
+                    unattached = null;
+                }
+
+                return multipart;
             }
-
-            return multipart;
+            catch
+            {
+                unattached?.Dispose();
+                multipart.Dispose();
+                throw;
+            }
         }
 
         private void ApplyHeaders(HttpRequestMessage request)
@@ -215,6 +233,34 @@ namespace Common.Transfer.Http
         {
             foreach (var header in ContentHeaders)
                 content.Headers.TryAddWithoutValidation(header.Key, header.Value);
+        }
+
+        // Multipart content can dispose this read-only view without closing the caller's stream.
+        private sealed class BorrowedUploadStream(Stream source) : Stream
+        {
+            public override bool CanRead => source.CanRead;
+            public override bool CanSeek => source.CanSeek;
+            public override bool CanWrite => false;
+            public override long Length => source.Length;
+
+            public override long Position
+            {
+                get => source.Position;
+                set => source.Position = value;
+            }
+
+            public override int Read(byte[] buffer, int offset, int count) => source.Read(buffer, offset, count);
+            public override int Read(Span<byte> buffer) => source.Read(buffer);
+            public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+                source.ReadAsync(buffer, offset, count, cancellationToken);
+            public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+                source.ReadAsync(buffer, cancellationToken);
+            public override Task CopyToAsync(Stream destination, int bufferSize, CancellationToken cancellationToken) =>
+                source.CopyToAsync(destination, bufferSize, cancellationToken);
+            public override long Seek(long offset, SeekOrigin origin) => source.Seek(offset, origin);
+            public override void Flush() => throw new NotSupportedException();
+            public override void SetLength(long value) => throw new NotSupportedException();
+            public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
         }
     }
 }

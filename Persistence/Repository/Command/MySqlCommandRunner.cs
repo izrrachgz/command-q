@@ -48,14 +48,8 @@ namespace Persistence.Repository.Command
         /// <summary>
         /// Opens a MySQL connection.
         /// </summary>
-        public async Task<IDbConnection> GetConnection(CancellationToken cancellationToken = default)
-        {
-            var connection = new MySqlConnection(ConnectionString);
-
-            await connection.OpenAsync(cancellationToken);
-
-            return connection;
-        }
+        public Task<IDbConnection> GetConnection(CancellationToken cancellationToken = default) =>
+            CommandConnection.OpenAsync(ConnectionString, static value => new MySqlConnection(value), cancellationToken);
 
         /// <summary>
         /// Executes a batch of MySQL commands concurrently.

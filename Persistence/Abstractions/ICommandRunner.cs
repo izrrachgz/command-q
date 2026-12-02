@@ -19,6 +19,7 @@ namespace Persistence.Abstractions
         /// Opens a database connection for the runner's configured connection string.
         /// </summary>
         /// <param name="cancellationToken">Token used while opening the connection.</param>
+        /// <returns>An open connection owned by the caller.</returns>
         /// <exception cref="OperationCanceledException">The cancellation token was cancelled.</exception>
         Task<IDbConnection> GetConnection(CancellationToken cancellationToken);
 
