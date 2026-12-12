@@ -6,6 +6,15 @@ Security fixes are applied to the current default branch and released as new
 package versions. Consumers should update deliberately and retain the source
 commit, dependency audit, test results, package checksums and approval record.
 
+## CVE checks during audits
+
+Include a CVE check when software supply-chain risk is in scope or when a
+change or advisory could materially affect the software under review. Check
+the direct and transitive NuGet dependencies of the affected packages and the
+SDK or build tools when they are part of the audit. Record relevant advisory
+IDs, affected versions and the fix or disposition. Routine reviews follow the
+existing checks relevant to their scope.
+
 ## Reporting a vulnerability
 
 Do not open a public issue for suspected vulnerabilities or include credentials,
