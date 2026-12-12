@@ -77,6 +77,21 @@ function Read-PackageMetadata($archive, [string]$packageId) {
     return $metadata
 }
 
+function Assert-TargetAssets($archive, [string]$assemblyName, [string]$extension) {
+    $expectedAsset = "lib/net11.0/$assemblyName.$extension"
+    $entryNames = $archive.Entries.FullName
+    if ($entryNames -cnotcontains $expectedAsset) {
+        throw "Archive for $assemblyName does not contain $expectedAsset."
+    }
+
+    $unexpectedAssets = $entryNames | Where-Object {
+        $_ -match '^(lib|ref)/' -and $_ -notmatch '^(lib|ref)/net11\.0/'
+    }
+    if ($unexpectedAssets) {
+        throw "Archive for $assemblyName contains assets outside the net11.0 target: $($unexpectedAssets -join ', ')."
+    }
+}
+
 $expectedIds = @(
     "CommandQ.Common",
     "CommandQ.Cqrs",
@@ -124,11 +139,7 @@ foreach ($packageId in $expectedIds) {
 
         $entryNames = $packageArchive.Entries.FullName
 
-        foreach ($targetFramework in @("net10.0", "net11.0")) {
-            if ($entryNames -notcontains "lib/$targetFramework/$assemblyName.dll") {
-                throw "Package $packageId does not contain lib/$targetFramework/$assemblyName.dll."
-            }
-        }
+        Assert-TargetAssets $packageArchive $assemblyName 'dll'
 
         if ($entryNames | Where-Object { $_ -like "*.pdb" }) {
             throw "Package $packageId contains a PDB in the primary package instead of its symbol package."
@@ -141,11 +152,7 @@ foreach ($packageId in $expectedIds) {
     $symbolArchive = [System.IO.Compression.ZipFile]::OpenRead($symbolPackagePath)
     try {
         $null = Read-PackageMetadata $symbolArchive $packageId
-        foreach ($targetFramework in @("net10.0", "net11.0")) {
-            if ($symbolArchive.Entries.FullName -notcontains "lib/$targetFramework/$assemblyName.pdb") {
-                throw "Symbol package $packageId does not contain lib/$targetFramework/$assemblyName.pdb."
-            }
-        }
+        Assert-TargetAssets $symbolArchive $assemblyName 'pdb'
     }
     finally {
         $symbolArchive.Dispose()

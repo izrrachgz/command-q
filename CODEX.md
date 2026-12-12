@@ -1,6 +1,6 @@
 # Codex setup for command-q
 
-The [solution guidance](AGENTS.md) and this setup follow the sibling `agents-structure` scaffold. This solution owns seven reusable CommandQ NuGet packages for .NET 10 and .NET 11. Consuming applications own hosts, business workflows, schemas and deployments. See the [library inventory](README.md#libraries) and [secure package release procedure](docs/package-release.md).
+The [solution guidance](AGENTS.md) and this setup follow the sibling `agents-structure` scaffold. This solution owns seven reusable CommandQ NuGet packages for .NET 11. Consuming applications own hosts, business workflows, schemas and deployments. See the [library inventory](README.md#libraries) and [secure package release procedure](docs/package-release.md).
 
 ## Open the project
 

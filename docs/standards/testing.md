@@ -7,7 +7,7 @@ Use a package's matching test project and select tests by caller behavior. The p
 .\scripts\test.ps1 -Configuration Release -NoBuild
 ~~~
 
-Confirm that each selected suite finds tests. For shared behavior, use deterministic time, controlled cancellation and synthetic data. Run on both target frameworks. Keep the ordinary solution suite independent of application repositories, network services and brokers. A provider-specific SQL or broker-runtime claim needs separate evidence from an appropriate disposable local environment.
+Confirm that each selected suite finds tests. For shared behavior, use deterministic time, controlled cancellation and synthetic data. Run the suites on .NET 11. Keep the ordinary solution suite independent of application repositories, network services and brokers. A provider-specific SQL or broker-runtime claim needs separate evidence from an appropriate disposable local environment.
 
 For library and packaging changes, the [quality workflow](../../.github/workflows/quality.yml) builds, verifies packages and then tests the Release binaries. For scaffold-only verification, build Release and pack explicitly to a new temporary directory to avoid replacing the shared feed:
 

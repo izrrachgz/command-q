@@ -1,6 +1,6 @@
 # command-q
 
-Reusable .NET 10 and .NET 11 application-building libraries shared by the CommandQ applications.
+Reusable .NET 11 application-building libraries shared by the CommandQ applications.
 The product backend is maintained separately in
 [`command-q-back`](https://github.com/izrrachgz/command-q-back).
 
@@ -17,7 +17,8 @@ For repository-specific agent setup and workflows, see [CODEX.md](CODEX.md).
 - [`CommandQ.Time`](Time/README.md): UTC and timezone primitives built on NodaTime.
 
 Applications consume versioned NuGet packages written to the sibling
-`command-q-build-output` local package feed.
+`command-q-build-output` local package feed. CommandQ 0.5.0 requires .NET 11.
+Retarget applications to `net11.0` before upgrading from 0.4.x.
 
 `command-q` is a build dependency, not a deployable service, so it has no runtime
 container image. Consumer image scripts build these packages first and pass the
@@ -36,7 +37,7 @@ dotnet restore .\command-q.sln
 .\scripts\test.ps1 -Configuration Release -NoBuild
 ```
 
-The repository uses the .NET 10 and .NET 11 Microsoft.Testing.Platform runner. To run a
+The repository runs tests on .NET 11 with Microsoft.Testing.Platform. To run a
 method group in one test project, pass an xUnit method pattern, for example:
 
 ```powershell
@@ -72,13 +73,13 @@ metadata. Test projects are not packaged.
 Generated `.nupkg` files are written outside this repository to the sibling local feed:
 
 ```text
-..\command-q-build-output\CommandQ.Common.0.4.1.nupkg
-..\command-q-build-output\CommandQ.Cqrs.0.4.1.nupkg
-..\command-q-build-output\CommandQ.Localization.0.4.1.nupkg
-..\command-q-build-output\CommandQ.Messaging.0.4.1.nupkg
-..\command-q-build-output\CommandQ.Messaging.Wolverine.RabbitMQ.0.4.1.nupkg
-..\command-q-build-output\CommandQ.Persistence.0.4.1.nupkg
-..\command-q-build-output\CommandQ.Time.0.4.1.nupkg
+..\command-q-build-output\CommandQ.Common.0.5.0.nupkg
+..\command-q-build-output\CommandQ.Cqrs.0.5.0.nupkg
+..\command-q-build-output\CommandQ.Localization.0.5.0.nupkg
+..\command-q-build-output\CommandQ.Messaging.0.5.0.nupkg
+..\command-q-build-output\CommandQ.Messaging.Wolverine.RabbitMQ.0.5.0.nupkg
+..\command-q-build-output\CommandQ.Persistence.0.5.0.nupkg
+..\command-q-build-output\CommandQ.Time.0.5.0.nupkg
 ```
 
 Consuming repositories reference that directory as a local NuGet source during development.

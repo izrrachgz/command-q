@@ -1,11 +1,11 @@
 ---
 name: verify-change
-description: Select and run validation for command-q changes across .NET 10 and .NET 11. Use for targeted tests, implementation handoff, package inspection or reproducing relevant CI checks.
+description: Select and run validation for command-q changes on .NET 11. Use for targeted tests, implementation handoff, package inspection or reproducing relevant CI checks.
 ---
 
 # Verify Change
 
-Choose the nearest matching project and xUnit method filter using the [testing standard](../../../docs/standards/testing.md). Confirm the selection found tests on both target frameworks.
+Choose the nearest matching project and xUnit method filter using the [testing standard](../../../docs/standards/testing.md). Confirm the selection found tests on .NET 11.
 
 ~~~powershell
 .\scripts\test.ps1 -Project Cqrs.Test\Cqrs.Test.csproj -Filter "*RequestDispatcherTest*"

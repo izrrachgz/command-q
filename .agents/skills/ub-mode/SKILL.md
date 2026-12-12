@@ -10,7 +10,7 @@ Adapted from Robert C. Martin's [UB Mode](https://github.com/unclebob/ub-mode/bl
 ## Establish the behavior
 
 - State what a consuming application should observe and which package owns the decision. Identify the public API, active framework target, and any relevant DI scope, caller-owned resource, or persisted format. For a defect, start from [$fix-issue](../fix-issue/SKILL.md).
-- For changed behavior, run a focused failing test through the package's public entry point and confirm it fails for the intended reason. For a refactor, start with a passing characterization test. Reuse existing coverage when it proves the affected guarantee and exercise both target frameworks.
+- For changed behavior, run a focused failing test through the package's public entry point and confirm it fails for the intended reason. For a refactor, start with a passing characterization test. Reuse existing coverage when it proves the affected guarantee and exercise it on .NET 11.
 - When a database provider, broker, or downstream revision is unavailable, exercise the nearest runnable seam and record the evidence gap. If successive fixes fail the same way, verify the assumption they share, such as which assembly, package version, or DI registration the caller actually resolved.
 
 ## Implement and simplify
