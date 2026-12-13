@@ -18,8 +18,9 @@ foreach ($project in Get-ChildItem -LiteralPath $ConsumerRoot -Directory) {
     $lockPath = Join-Path $project.FullName 'packages.lock.json'
     if (-not (Test-Path -LiteralPath $lockPath -PathType Leaf)) { continue }
 
-    $lock = ConvertFrom-Json ([System.IO.File]::ReadAllText($lockPath))
-    $changed = $false
+    $lockText = [System.IO.File]::ReadAllText($lockPath)
+    $lock = ConvertFrom-Json $lockText
+    $updatedText = $lockText
     foreach ($framework in $lock.dependencies.PSObject.Properties) {
         foreach ($package in $framework.Value.PSObject.Properties) {
             if (-not $package.Name.StartsWith('CommandQ.', [StringComparison]::OrdinalIgnoreCase)) { continue }
@@ -37,16 +38,25 @@ foreach ($project in Get-ChildItem -LiteralPath $ConsumerRoot -Directory) {
                 }
             }
 
-            if ($package.Value.contentHash -ne $hashes[$fileName]) {
-                $package.Value.contentHash = $hashes[$fileName]
-                $changed = $true
+            $newHash = $hashes[$fileName]
+            if ($package.Value.contentHash -cne $newHash) {
+                # Windows PowerShell reindents the lock if the whole document is serialized.
+                $pattern = '(?<prefix>"{0}"\s*:\s*\{{[^{{}}]*?"resolved"\s*:\s*"{1}"[^{{}}]*?"contentHash"\s*:\s*"){2}"' -f
+                    [regex]::Escape($package.Name), [regex]::Escape($package.Value.resolved), [regex]::Escape($package.Value.contentHash)
+                if (![regex]::IsMatch($lockText, $pattern)) {
+                    throw "Could not locate the content hash for $fileName in $lockPath."
+                }
+
+                $updatedText = [regex]::Replace($updatedText, $pattern, {
+                    param($match)
+                    $match.Groups['prefix'].Value + $newHash + '"'
+                })
             }
         }
     }
 
-    if ($changed) {
-        $json = ConvertTo-Json $lock -Depth 100
-        [System.IO.File]::WriteAllText($lockPath, $json + [Environment]::NewLine, [System.Text.UTF8Encoding]::new($false))
+    if ($updatedText -cne $lockText) {
+        [System.IO.File]::WriteAllText($lockPath, $updatedText, [System.Text.UTF8Encoding]::new($false))
     }
 }
 
