@@ -29,6 +29,44 @@ packages with Source Link/repository provenance. See
 [`docs/package-release.md`](docs/package-release.md) for the integrity, checksum,
 approval and distribution controls.
 
+## Architecture baseline
+
+```mermaid
+flowchart LR
+    subgraph SOURCE["Reusable library projects"]
+        COMMON["Common<br/>Shared infrastructure utilities"]
+        CQRS["Cqrs<br/>Typed in-process dispatch"]
+        LOC["Localization<br/>Resource composition"]
+        TIME["Time<br/>UTC and timezone primitives"]
+        PERSIST["Persistence<br/>SqlKata and database adapters"]
+        MSG["Messaging<br/>Transport-neutral contracts"]
+        RABBIT["Messaging.Wolverine.RabbitMQ<br/>Broker adapter"]
+        PERSIST -->|"Project reference"| COMMON
+        PERSIST -->|"Project reference"| TIME
+        RABBIT -->|"Project reference"| MSG
+    end
+    SOURCE -->|"Release build and pack"| PACK["Seven versioned CommandQ NuGet packages"]
+    PACK --> FEED[("command-q-build-output<br/>Local NuGet feed")]
+    FEED -->|"Restore PackageReference"| BACK["command-q-back"]
+    FEED -->|"Restore PackageReference"| ID["command-q-identity"]
+    FEED -->|"Restore PackageReference"| CAPTCHA["command-captcha"]
+    FEED -->|"Restore PackageReference"| EMAIL["command-emails"]
+    FEED -->|"Restore PackageReference"| JOBS["command-jobs"]
+
+    classDef library fill:#ecfeff,stroke:#0891b2,color:#164e63
+    classDef artifact fill:#f1f5f9,stroke:#64748b,color:#1e293b
+    classDef consumer fill:#eff6ff,stroke:#2563eb,color:#1e3a8a
+    classDef adapter fill:#fff7ed,stroke:#ea580c,color:#7c2d12
+    class COMMON,CQRS,LOC,TIME,MSG library
+    class PERSIST,RABBIT adapter
+    class PACK,FEED artifact
+    class BACK,ID,CAPTCHA,EMAIL,JOBS consumer
+```
+
+The source projects produce reusable NuGet packages. Consuming application
+hosts compose these capabilities inside their own processes, with explicit
+package versions and service-specific configuration.
+
 ## Build and test
 
 ```powershell
