@@ -41,7 +41,19 @@ distribution, record:
 ## Builds from pinned source in consumer CI
 
 Consumer workflows pin the `command-q` source revision and build a fresh local
-feed. For consumers with committed NuGet locks, run
+feed. Different consuming repositories can require different versions at the
+same time. For example, Back currently restores CommandQ 0.5.2 and builds
+CommandJobs 0.1.8 against its pinned CommandQ 0.5.0 dependencies. Email.Api,
+IdentityServer, Captcha and the Jobs source solution currently pin 0.5.0.
+The consumer's `Directory.Packages.props` and pinned source checkout are the
+authoritative version inputs. Retain both versioned package sets in the sibling
+feed so older consumers restore reproducibly. Build the missing package set from
+its matching source revision using a separate checkout/worktree and pass
+`-PackageDirectory` pointing to the common feed. The manifest represents the
+most recently verified set, and previously verified versions coexist. To rebuild
+only the missing older set, use the matching pinned revision from the consumer's
+quality workflow. For example, the 0.5.0 revision used by the current service
+builds is `693160af5aa0342482e0a29a0e45217fa997e7f8`. For consumers with committed NuGet locks, run
 [`scripts/set-consumer-package-hashes.ps1`](../scripts/set-consumer-package-hashes.ps1)
 against the consumer checkout after packing and before locked restore.
 
