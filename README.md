@@ -17,7 +17,7 @@ For repository-specific agent setup and workflows, see [CODEX.md](CODEX.md).
 - [`CommandQ.Time`](Time/README.md): UTC and timezone primitives built on NodaTime.
 
 Applications consume versioned NuGet packages written to the sibling
-`command-q-build-output` local package feed. CommandQ 0.5.1 requires .NET 11.
+`command-q-build-output` local package feed. CommandQ 0.5.2 requires .NET 11.
 Retarget applications to `net11.0` before upgrading from 0.4.x.
 
 `command-q` is a build dependency, not a deployable service, so it has no runtime
@@ -111,13 +111,13 @@ metadata. Test projects are not packaged.
 Generated `.nupkg` files are written outside this repository to the sibling local feed:
 
 ```text
-..\command-q-build-output\CommandQ.Common.0.5.1.nupkg
-..\command-q-build-output\CommandQ.Cqrs.0.5.1.nupkg
-..\command-q-build-output\CommandQ.Localization.0.5.1.nupkg
-..\command-q-build-output\CommandQ.Messaging.0.5.1.nupkg
-..\command-q-build-output\CommandQ.Messaging.Wolverine.RabbitMQ.0.5.1.nupkg
-..\command-q-build-output\CommandQ.Persistence.0.5.1.nupkg
-..\command-q-build-output\CommandQ.Time.0.5.1.nupkg
+..\command-q-build-output\CommandQ.Common.0.5.2.nupkg
+..\command-q-build-output\CommandQ.Cqrs.0.5.2.nupkg
+..\command-q-build-output\CommandQ.Localization.0.5.2.nupkg
+..\command-q-build-output\CommandQ.Messaging.0.5.2.nupkg
+..\command-q-build-output\CommandQ.Messaging.Wolverine.RabbitMQ.0.5.2.nupkg
+..\command-q-build-output\CommandQ.Persistence.0.5.2.nupkg
+..\command-q-build-output\CommandQ.Time.0.5.2.nupkg
 ```
 
 Consuming repositories reference that directory as a local NuGet source during development.

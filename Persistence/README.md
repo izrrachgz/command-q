@@ -51,7 +51,19 @@ Use `Persistence.Constants.QueryComparisonOperator` for SqlKata comparison predi
 
 Command runner cancellation always propagates as `OperationCanceledException`; it is not converted into an empty result or failed `BasicResponse`. `ExecuteCommands` links its batch token with each command's token. Runner-owned bulk inserts attempt rollback with a short independent cleanup token so an already-cancelled caller token does not skip cleanup, while caller-owned transaction overloads leave rollback and disposal to the caller. See [`docs/cancellation.md`](https://github.com/izrrachgz/command-q/blob/main/docs/cancellation.md) for the repository-wide rules.
 
-The PostgreSQL runner checks the effective row-security state of the target table on the same connection and transaction used for the write. It uses binary COPY when native row security is inactive and parameterized multi-row INSERT batches when it is active. Batches are bounded by row and parameter counts. PostgreSQL enforces the current session's policies on every inserted row; callers with a session context must supply the transaction from that scoped repository. Both paths retain caller transaction ownership.
+The PostgreSQL runner checks effective row security and temporary-table privileges on
+the write transaction's connection using a reusable prepared statement. Binary COPY
+is used for targets without active RLS. For protected targets, writes of 1,000 or
+more rows use binary COPY into a transaction-local temporary table followed by a
+single policy-checked INSERT SELECT when TEMP privilege is available. Smaller writes
+and connections without TEMP privilege use bounded parameterized INSERT batches and
+reuse the command and parameter slots for repeated full batches. Statements reused
+at least three times are prepared for the operation and unprepared during cleanup.
+The temporary table has ON COMMIT DROP and is explicitly dropped after the final
+insert. The target's
+RLS policies, identity semantics and constraints apply to the final write. Session
+context requires a caller-owned transaction from the scoped repository, and all
+strategies preserve transaction ownership.
 
 The MySQL runner uses batched, parameterized multi-row `INSERT` statements. It does not use `LOAD DATA LOCAL INFILE`, create temporary files or require the MySQL `local_infile` server setting.
 
