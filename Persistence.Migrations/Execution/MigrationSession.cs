@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Common.Enumerations;
+using Persistence.Repository.Command;
 
 namespace Persistence.Migrations.Execution;
 
@@ -29,6 +30,12 @@ internal sealed class MigrationSession(DbConnection connection, MigrationDialect
                 Dialect.Engine == DatabaseEngine.SqLite ? IsolationLevel.Serializable : IsolationLevel.ReadCommitted,
                 cancellationToken);
         }
+    }
+
+    public async Task RollbackPreservingOriginalAsync(Exception exception)
+    {
+        if (_transaction is not null)
+            await TransactionCleanup.RollbackPreservingOriginal(_transaction, exception);
     }
 
     public async Task CommitAsync(CancellationToken cancellationToken)

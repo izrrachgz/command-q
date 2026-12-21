@@ -41,41 +41,50 @@ internal sealed class MigrationRunner(
 
         var dialect = new MigrationDialect(settings.Engine, table);
         await using var session = new MigrationSession(connection, dialect);
-        await session.AcquireAsync(cancellationToken);
-        await EnsureOwnerAsync(session, apply, cancellationToken);
-        var history = await ReadHistoryAsync(session, cancellationToken);
-        ValidateHistory(scripts, history);
-
-        if (history.Count == 0 && await session.CountUserTablesAsync(cancellationToken) > 2)
-            throw new InvalidOperationException($"Migration history is empty but application tables exist for '{registration.Owner}'.");
-
-        if (history.Count > 0)
+        try
         {
-            string actualSchema = await session.ReadSchemaChecksumAsync(cancellationToken);
-            if (actualSchema != history[^1].SchemaChecksum)
-                throw new InvalidOperationException($"Database schema drift detected for '{registration.Owner}' at migration {history[^1].Id}.");
+            await session.AcquireAsync(cancellationToken);
+            await EnsureOwnerAsync(session, apply, cancellationToken);
+            var history = await ReadHistoryAsync(session, cancellationToken);
+            ValidateHistory(scripts, history);
+
+            if (history.Count == 0 && await session.CountUserTablesAsync(cancellationToken) > 2)
+                throw new InvalidOperationException($"Migration history is empty but application tables exist for '{registration.Owner}'.");
+
+            if (history.Count > 0)
+            {
+                string actualSchema = await session.ReadSchemaChecksumAsync(cancellationToken);
+                if (actualSchema != history[^1].SchemaChecksum)
+                    throw new InvalidOperationException($"Database schema drift detected for '{registration.Owner}' at migration {history[^1].Id}.");
+            }
+
+            if (!apply && history.Count != scripts.Count)
+                throw new InvalidOperationException($"Pending migrations for '{registration.Owner}'.");
+
+            foreach (MigrationScript script in scripts.Skip(history.Count))
+            {
+                logger.Applying(script.MigrationId, registration.Owner);
+                long started = Stopwatch.GetTimestamp();
+                // MySQL DDL implicitly commits. Record the attempt durably before executing it.
+                await session.ExecuteAsync(dialect.InsertHistory, cancellationToken,
+                    ("id", script.MigrationId), ("name", script.Name), ("checksum", script.Checksum),
+                    ("utc", UtcValue()), ("duration", 0L), ("status", "Applying"), ("schema", string.Empty));
+                await session.ExecuteAsync(script.Content, cancellationToken);
+                string schemaChecksum = await session.ReadSchemaChecksumAsync(cancellationToken);
+                long duration = (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+                await session.ExecuteAsync(dialect.CompleteHistory, cancellationToken,
+                    ("id", script.MigrationId), ("utc", UtcValue()), ("duration", duration), ("schema", schemaChecksum));
+                logger.Executed(script.MigrationId, registration.Owner, duration);
+            }
+
+            await session.CommitAsync(cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            await session.RollbackPreservingOriginalAsync(exception);
+            throw;
         }
 
-        if (!apply && history.Count != scripts.Count)
-            throw new InvalidOperationException($"Pending migrations for '{registration.Owner}'.");
-
-        foreach (MigrationScript script in scripts.Skip(history.Count))
-        {
-            logger.Applying(script.MigrationId, registration.Owner);
-            long started = Stopwatch.GetTimestamp();
-            // MySQL DDL implicitly commits. Record the attempt durably before executing it.
-            await session.ExecuteAsync(dialect.InsertHistory, cancellationToken,
-                ("id", script.MigrationId), ("name", script.Name), ("checksum", script.Checksum),
-                ("utc", UtcValue()), ("duration", 0L), ("status", "Applying"), ("schema", string.Empty));
-            await session.ExecuteAsync(script.Content, cancellationToken);
-            string schemaChecksum = await session.ReadSchemaChecksumAsync(cancellationToken);
-            long duration = (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-            await session.ExecuteAsync(dialect.CompleteHistory, cancellationToken,
-                ("id", script.MigrationId), ("utc", UtcValue()), ("duration", duration), ("schema", schemaChecksum));
-            logger.Executed(script.MigrationId, registration.Owner, duration);
-        }
-
-        await session.CommitAsync(cancellationToken);
         logger.Verified(registration.Owner, scripts[^1].MigrationId);
     }
 
