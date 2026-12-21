@@ -99,6 +99,7 @@ $expectedIds = @(
     "CommandQ.Messaging",
     "CommandQ.Messaging.Wolverine.RabbitMQ",
     "CommandQ.Persistence",
+    "CommandQ.Persistence.Migrations",
     "CommandQ.Time")
 $verifiedArtifacts = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
 

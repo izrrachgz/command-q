@@ -33,13 +33,13 @@ Push the current branch to the same branch on `origin` using a normal push. Set 
 ## Repository Boundary
 
 - This repository owns reusable, product-neutral libraries: `Common`, `Cqrs`, `Localization`, `Messaging`, `Messaging.Wolverine.RabbitMq`,
-  `Persistence` and `Time`.
+  `Persistence`, `Persistence.Migrations` and `Time`.
 - Deployable hosts, application use cases, domain models, database schemas and migrations live in consuming repositories such as `command-q-back` and `command-emails`.
 - Consumers reference versioned `CommandQ.*` NuGet packages. Never add project references from this solution to an application repository or load locally published DLLs directly.
 - Libraries must not reference application, domain or host projects. Keep dependencies flowing from consumers into these packages.
 - Preserve public API compatibility deliberately. Treat removals, renames and semantic changes as breaking changes and update package versions accordingly.
 - Each library owns a `README.md`, which is embedded as that NuGet package's readme. Keep it aligned with public behavior when changing a package.
-- Keep tests in the matching `*.Test` project and keep all fourteen projects in the solution's `Libraries` and `Tests` folders.
+- Keep tests in the matching `*.Test` project and keep all sixteen projects in the solution's `Libraries` and `Tests` folders.
 
 ## Projects
 
@@ -87,6 +87,10 @@ Push the current branch to the same branch on `origin` using a normal push. Set 
 - Persistence does not own application schemas, migration scripts, migration ledgers, startup migration policy or row-level-security policy names.
 - Keep provider behavior aligned where semantics are shared, while retaining explicit provider implementations where SQL or bulk operations differ.
 - `ICommandRunner.BulkInsert` supports both runner-owned transactions and caller-owned `IDbTransaction` values. Transaction overloads use the same provider-specific fast path and must not commit, roll back or dispose the supplied transaction.
+
+### Persistence.Migrations
+
+- Shared provider-aware migrator for consumer-owned SQL scripts. Owns standardized history, ownership, locking and schema verification. Applications own SQL and migration startup policy.
 
 ### Time
 

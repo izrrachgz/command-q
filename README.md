@@ -14,10 +14,11 @@ For repository-specific agent setup and workflows, see [CODEX.md](CODEX.md).
 - [`CommandQ.Messaging`](Messaging/README.md): AOT-compatible, transport-neutral asynchronous messaging contracts.
 - [`CommandQ.Messaging.Wolverine.RabbitMQ`](Messaging.Wolverine.RabbitMq/README.md): explicit Wolverine and RabbitMQ routing and workers.
 - [`CommandQ.Persistence`](Persistence/README.md): provider-neutral SqlKata repositories and database adapters.
+- [`CommandQ.Persistence.Migrations`](Persistence.Migrations/README.md): reusable SQL migrations and database verification.
 - [`CommandQ.Time`](Time/README.md): UTC and timezone primitives built on NodaTime.
 
 Applications consume versioned NuGet packages written to the sibling
-`command-q-build-output` local package feed. CommandQ 0.5.2 requires .NET 11.
+`command-q-build-output` local package feed. CommandQ 0.5.3 requires .NET 11.
 Retarget applications to `net11.0` before upgrading from 0.4.x.
 
 `command-q` is a build dependency, not a deployable service, so it has no runtime
@@ -39,13 +40,15 @@ flowchart LR
         LOC["Localization<br/>Resource composition"]
         TIME["Time<br/>UTC and timezone primitives"]
         PERSIST["Persistence<br/>SqlKata and database adapters"]
+        MIG["Persistence.Migrations<br/>Shared SQL migrations"]
+        MIG -->|"Project reference"| PERSIST
         MSG["Messaging<br/>Transport-neutral contracts"]
         RABBIT["Messaging.Wolverine.RabbitMQ<br/>Broker adapter"]
         PERSIST -->|"Project reference"| COMMON
         PERSIST -->|"Project reference"| TIME
         RABBIT -->|"Project reference"| MSG
     end
-    SOURCE -->|"Release build and pack"| PACK["Seven versioned CommandQ NuGet packages"]
+    SOURCE -->|"Release build and pack"| PACK["Eight versioned CommandQ NuGet packages"]
     PACK --> FEED[("command-q-build-output<br/>Local NuGet feed")]
     FEED -->|"Restore PackageReference"| BACK["command-q-back"]
     FEED -->|"Restore PackageReference"| ID["command-q-identity"]
@@ -58,7 +61,7 @@ flowchart LR
     classDef consumer fill:#eff6ff,stroke:#2563eb,color:#1e3a8a
     classDef adapter fill:#fff7ed,stroke:#ea580c,color:#7c2d12
     class COMMON,CQRS,LOC,TIME,MSG library
-    class PERSIST,RABBIT adapter
+    class PERSIST,MIG,RABBIT adapter
     class PACK,FEED artifact
     class BACK,ID,CAPTCHA,EMAIL,JOBS consumer
 ```
@@ -84,7 +87,7 @@ method group in one test project, pass an xUnit method pattern, for example:
 
 ## NuGet package creation
 
-This repository is the source of the seven `CommandQ.*` NuGet packages. Package creation is
+This repository is the source of the eight `CommandQ.*` NuGet packages. Package creation is
 explicit: a normal Visual Studio **Build Solution** or `dotnet build` only compiles the
 projects, even when the selected configuration is Release. There is no package-on-build
 profile.
@@ -104,20 +107,21 @@ The script performs these operations in order:
 Always pass `-Configuration Release` when producing packages for applications. The script's
 default configuration remains Debug for local development.
 
-`Directory.Build.props` marks only the seven projects listed above
+`Directory.Build.props` marks only the eight projects listed above
 as packable. It also defines their `CommandQ.*` package IDs, shared version and package
 metadata. Test projects are not packaged.
 
 Generated `.nupkg` files are written outside this repository to the sibling local feed:
 
 ```text
-..\command-q-build-output\CommandQ.Common.0.5.2.nupkg
-..\command-q-build-output\CommandQ.Cqrs.0.5.2.nupkg
-..\command-q-build-output\CommandQ.Localization.0.5.2.nupkg
-..\command-q-build-output\CommandQ.Messaging.0.5.2.nupkg
-..\command-q-build-output\CommandQ.Messaging.Wolverine.RabbitMQ.0.5.2.nupkg
-..\command-q-build-output\CommandQ.Persistence.0.5.2.nupkg
-..\command-q-build-output\CommandQ.Time.0.5.2.nupkg
+..\command-q-build-output\CommandQ.Common.0.5.3.nupkg
+..\command-q-build-output\CommandQ.Cqrs.0.5.3.nupkg
+..\command-q-build-output\CommandQ.Localization.0.5.3.nupkg
+..\command-q-build-output\CommandQ.Messaging.0.5.3.nupkg
+..\command-q-build-output\CommandQ.Messaging.Wolverine.RabbitMQ.0.5.3.nupkg
+..\command-q-build-output\CommandQ.Persistence.0.5.3.nupkg
+..\command-q-build-output\CommandQ.Persistence.Migrations.0.5.3.nupkg
+..\command-q-build-output\CommandQ.Time.0.5.3.nupkg
 ```
 
 Consuming repositories reference that directory as a local NuGet source during development.

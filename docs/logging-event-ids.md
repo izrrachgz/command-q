@@ -10,6 +10,7 @@ retain the same meaning in every consuming application.
 | command-q-back | Application | 200000-206999 |
 | command-q | CommandQ.Common | 300000-300999 |
 | command-q | CommandQ.Persistence | 400000-400999 |
+| command-q | CommandQ.Persistence.Migrations | 401000-401999 |
 | command-q-back | IdentityServer | 500000-503999 |
 | command-emails | Email | 600000-600999 |
 | command-q-back | Application.Migrations | 700000-700999 |
@@ -26,6 +27,7 @@ project and module meanings inside their reserved ranges.
 
 - `CommandQ.Common` owns `300000-300999`.
 - `CommandQ.Persistence` owns `400000-400999`.
+- `CommandQ.Persistence.Migrations` owns `401000-401999`.
 - Package IDs stay stable across releases and consumers because the package
   implementation owns the event meaning.
 - Use source-generated logging through `LoggerMessage`.
