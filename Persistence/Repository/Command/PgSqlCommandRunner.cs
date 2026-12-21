@@ -1,6 +1,7 @@
 using Dapper;
 using Npgsql;
 using System.Data;
+using System.Text;
 using Npgsql.Schema;
 using Common.Constants;
 using Persistence.Logging;
@@ -24,6 +25,9 @@ namespace Persistence.Repository.Command
         /// Gets the logger used by this command runner.
         /// </summary>
         public ILogger Logger { get; set; }
+
+        private const int InsertBatchSize = 1000;
+        private const int InsertParameterLimit = 16000;
 
         private string ConnectionString { get; }
 
@@ -126,59 +130,41 @@ namespace Persistence.Repository.Command
         }
 
         /// <summary>
-        /// Inserts rows into a PostgreSQL table using binary import.
+        /// Inserts rows into PostgreSQL using binary import or policy-checked INSERT batches.
         /// </summary>
         public async Task<BasicResponse> BulkInsert(string table, string[] columns, Dictionary<string, object?>[] rows, CancellationToken cancellationToken = default)
         {
-            Logger.SavingRecords(rows.Length);
-
-            string joinedColumns = $@"""{string.Join(@""",""", columns)}""";
-
-            ReadOnlyCollection<NpgsqlDbColumn> schema;
-
             await using var connection = (NpgsqlConnection)await GetConnection(cancellationToken);
-
+            await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
             try
             {
-                await using var cmd = connection.CreateCommand();
-                cmd.CommandText = $@"SELECT {joinedColumns} FROM ""{table}"" LIMIT 0";
+                BasicResponse result = await BulkInsertCore(table, columns, rows, transaction, reportSchemaFailure: true, cancellationToken);
+                if (result.Success)
+                    await transaction.CommitAsync(cancellationToken);
+                else
+                {
+                    using var rollbackTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                    await transaction.RollbackAsync(rollbackTimeout.Token);
+                }
 
-                await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
-
-                schema = reader.GetColumnSchema();
+                return result;
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException exception)
             {
+                await TransactionCleanup.RollbackPreservingOriginal(transaction, exception);
                 Logger.CancellationRequested();
                 throw;
             }
-            catch
+            catch (Exception exception)
             {
-                Logger.CannotReadTableMetadata();
-
-                return new(false, CommandConstants.CannotReadSchema);
-            }
-
-            try
-            {
-                await WriteCopyRows(connection, table, joinedColumns, columns, rows, schema, cancellationToken);
-                return new(true, CommandConstants.CopyCompleted);
-            }
-            catch (OperationCanceledException)
-            {
-                Logger.CancellationRequested();
-                throw;
-            }
-            catch (Exception e)
-            {
-                Logger.CommandFailed(e);
-
+                await TransactionCleanup.RollbackPreservingOriginal(transaction, exception);
+                Logger.CommandFailed(exception);
                 return new(false, CommandConstants.ErrorDuringCopy);
             }
         }
 
         /// <summary>
-        /// Inserts rows into a PostgreSQL table using binary import within a caller-owned transaction.
+        /// Inserts rows using the caller's PostgreSQL transaction and its session context.
         /// </summary>
         public async Task<BasicResponse> BulkInsert(
             string table,
@@ -191,20 +177,48 @@ namespace Persistence.Repository.Command
             if (transaction is not NpgsqlTransaction pgTransaction || pgTransaction.Connection is null)
                 throw new ArgumentException("A live PostgreSQL transaction is required.", nameof(transaction));
 
+            return await BulkInsertCore(table, columns, rows, pgTransaction, reportSchemaFailure: false, cancellationToken);
+        }
+
+        private async Task<BasicResponse> BulkInsertCore(
+            string table,
+            string[] columns,
+            Dictionary<string, object?>[] rows,
+            NpgsqlTransaction pgTransaction,
+            bool reportSchemaFailure,
+            CancellationToken cancellationToken)
+        {
+            NpgsqlConnection connection = pgTransaction.Connection!;
             Logger.SavingRecords(rows.Length);
-            string joinedColumns = $@"""{string.Join(@""",""", columns)}""";
+            string quotedTable = QuoteIdentifier(table);
+            string joinedColumns = string.Join(',', columns.Select(QuoteIdentifier));
+            bool readingSchema = true;
+
             try
             {
                 ReadOnlyCollection<NpgsqlDbColumn> schema;
-                await using (var cmd = pgTransaction.Connection.CreateCommand())
+                await using (var command = new NpgsqlCommand($"SELECT {joinedColumns} FROM {quotedTable} LIMIT 0", connection, pgTransaction))
                 {
-                    cmd.Transaction = pgTransaction;
-                    cmd.CommandText = $@"SELECT {joinedColumns} FROM ""{table}"" LIMIT 0";
-                    await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+                    await using var reader = await command.ExecuteReaderAsync(cancellationToken);
                     schema = reader.GetColumnSchema();
                 }
+                readingSchema = false;
 
-                await WriteCopyRows(pgTransaction.Connection, table, joinedColumns, columns, rows, schema, cancellationToken);
+                // The metadata query holds a relation lock until the transaction ends.
+                // PostgreSQL rejects COPY whenever RLS applies to the current role.
+                await using var policyCommand = new NpgsqlCommand(
+                    "SELECT pg_catalog.row_security_active(CAST(@table AS regclass))", connection, pgTransaction);
+                policyCommand.Parameters.AddWithValue("table", quotedTable);
+                bool rowSecurityActive = (bool)(await policyCommand.ExecuteScalarAsync(cancellationToken))!;
+
+                var schemaByName = schema.ToDictionary(column => column.ColumnName!, StringComparer.Ordinal);
+                var insertColumns = columns.Select(name => (Name: name, Type: schemaByName[name])).ToArray();
+
+                if (rowSecurityActive)
+                    await InsertBatches(connection, pgTransaction, quotedTable, joinedColumns, insertColumns, rows, cancellationToken);
+                else
+                    await WriteCopyRows(connection, quotedTable, joinedColumns, insertColumns, rows, cancellationToken);
+
                 return new(true, CommandConstants.CopyCompleted);
             }
             catch (OperationCanceledException)
@@ -212,43 +226,86 @@ namespace Persistence.Repository.Command
                 Logger.CancellationRequested();
                 throw;
             }
-            catch (Exception e)
+            catch (Exception exception)
             {
-                Logger.CommandFailed(e);
+                Logger.CommandFailed(exception);
+                if (readingSchema && reportSchemaFailure)
+                {
+                    Logger.CannotReadTableMetadata();
+                    return new(false, CommandConstants.CannotReadSchema);
+                }
+
                 return new(false, CommandConstants.ErrorDuringCopy);
+            }
+        }
+
+        private static async Task InsertBatches(
+            NpgsqlConnection connection,
+            NpgsqlTransaction transaction,
+            string quotedTable,
+            string joinedColumns,
+            (string Name, NpgsqlDbColumn Type)[] columns,
+            Dictionary<string, object?>[] rows,
+            CancellationToken cancellationToken)
+        {
+            int batchCapacity = Math.Min(InsertBatchSize, Math.Max(1, InsertParameterLimit / columns.Length));
+            string insertSql = $"INSERT INTO {quotedTable} ({joinedColumns}) OVERRIDING SYSTEM VALUE VALUES ";
+
+            for (int offset = 0; offset < rows.Length; offset += batchCapacity)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                int batchSize = Math.Min(batchCapacity, rows.Length - offset);
+                await using var command = new NpgsqlCommand { Connection = connection, Transaction = transaction };
+                var sql = new StringBuilder(insertSql);
+
+                for (int rowIndex = 0; rowIndex < batchSize; rowIndex++)
+                {
+                    if (rowIndex > 0)
+                        sql.Append(',');
+                    sql.Append('(');
+
+                    foreach (var column in columns)
+                    {
+                        sql.Append('$').Append(command.Parameters.Count + 1).Append(',');
+                        var parameter = new NpgsqlParameter { Value = rows[offset + rowIndex][column.Name] ?? DBNull.Value };
+                        if (column.Type.NpgsqlDbType is { } dbType)
+                            parameter.NpgsqlDbType = dbType;
+                        else if (column.Type.DataTypeName is { } dataTypeName)
+                            parameter.DataTypeName = dataTypeName;
+
+                        command.Parameters.Add(parameter);
+                    }
+
+                    sql.Length--;
+                    sql.Append(')');
+                }
+
+                command.CommandText = sql.ToString();
+                await command.ExecuteNonQueryAsync(cancellationToken);
             }
         }
 
         private static async Task WriteCopyRows(
             NpgsqlConnection connection,
-            string table,
+            string quotedTable,
             string joinedColumns,
-            string[] columns,
+            (string Name, NpgsqlDbColumn Type)[] columns,
             Dictionary<string, object?>[] rows,
-            IReadOnlyList<NpgsqlDbColumn> schema,
             CancellationToken cancellationToken)
         {
-            var schemaByName = new Dictionary<string, NpgsqlDbColumn>(schema.Count, StringComparer.Ordinal);
-            foreach (var column in schema)
-            {
-                if (column.ColumnName is string name)
-                    schemaByName.TryAdd(name, column);
-            }
-
-            var copyColumns = columns.Select(name => (Name: name, Type: schemaByName.GetValueOrDefault(name))).ToArray();
             await using var writer = await connection.BeginBinaryImportAsync(
-                $@"COPY ""{table}"" ({joinedColumns}) FROM STDIN BINARY", cancellationToken);
+                $"COPY {quotedTable} ({joinedColumns}) FROM STDIN BINARY", cancellationToken);
             foreach (var row in rows)
             {
                 await writer.StartRowAsync(cancellationToken);
-                foreach (var column in copyColumns)
+                foreach (var column in columns)
                 {
                     object? value = row[column.Name];
                     if (value is null)
                         await writer.WriteNullAsync(cancellationToken);
-                    else if (column.Type?.NpgsqlDbType is { } dbType)
+                    else if (column.Type.NpgsqlDbType is { } dbType)
                         await writer.WriteAsync(value, dbType, cancellationToken);
-                    else if (string.Equals(column.Type?.DataTypeName, "public.vector", StringComparison.Ordinal))
+                    else if (string.Equals(column.Type.DataTypeName, "public.vector", StringComparison.Ordinal))
                         await writer.WriteAsync(value, "vector", cancellationToken);
                     else
                         await writer.WriteAsync(value, cancellationToken);
@@ -257,6 +314,8 @@ namespace Persistence.Repository.Command
 
             await writer.CompleteAsync(cancellationToken);
         }
+
+        private static string QuoteIdentifier(string identifier) => $"\"{identifier.Replace("\"", "\"\"")}\"";
 
         private async Task<List<object>> ExecuteCommand(QueryCommand command, CancellationToken cancellationToken)
         {

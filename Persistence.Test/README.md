@@ -16,3 +16,7 @@ These tests intentionally avoid an external database. Add provider integration t
 ```powershell
 dotnet test .\Persistence.Test\Persistence.Test.csproj
 ```
+
+## Native PostgreSQL bulk inserts
+
+Set `COMMANDQ_TEST_PG_BULK` to a disposable PostgreSQL database connection for a non-superuser, non-BYPASSRLS login with permission to create tables in its schema. The tests create uniquely named tables, force RLS, exercise scoped and runner-owned transactions, and clean up their tables. Without the environment variable, the native cases are skipped.

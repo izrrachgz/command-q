@@ -51,6 +51,8 @@ Use `Persistence.Constants.QueryComparisonOperator` for SqlKata comparison predi
 
 Command runner cancellation always propagates as `OperationCanceledException`; it is not converted into an empty result or failed `BasicResponse`. `ExecuteCommands` links its batch token with each command's token. Runner-owned bulk inserts attempt rollback with a short independent cleanup token so an already-cancelled caller token does not skip cleanup, while caller-owned transaction overloads leave rollback and disposal to the caller. See [`docs/cancellation.md`](https://github.com/izrrachgz/command-q/blob/main/docs/cancellation.md) for the repository-wide rules.
 
+The PostgreSQL runner checks the effective row-security state of the target table on the same connection and transaction used for the write. It uses binary COPY when native row security is inactive and parameterized multi-row INSERT batches when it is active. Batches are bounded by row and parameter counts. PostgreSQL enforces the current session's policies on every inserted row; callers with a session context must supply the transaction from that scoped repository. Both paths retain caller transaction ownership.
+
 The MySQL runner uses batched, parameterized multi-row `INSERT` statements. It does not use `LOAD DATA LOCAL INFILE`, create temporary files or require the MySQL `local_infile` server setting.
 
 ## Session context and security
