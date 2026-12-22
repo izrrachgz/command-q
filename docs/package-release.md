@@ -42,7 +42,7 @@ distribution, record:
 
 Consumer workflows pin the `command-q` source revision and build a fresh local
 feed. Different consuming repositories can require different versions at the
-same time. For example, Back, Emails, Captcha and Jobs now restore CommandQ 0.5.3. Back and Email.Api consume CommandJobs 0.1.11 from the Jobs-owned gRPC SDK; Back and IdentityServer consume CommandEmails.Client and CommandEmails.Contracts 0.1.0 from command-emails. IdentityServer retains its existing CommandQ 0.5.0 dependencies.
+same time. For example, Back, Emails, Captcha and Jobs now restore CommandQ 0.5.3. Back and Email.Api consume CommandJobs 0.1.11 from the Jobs-owned gRPC SDK; Back and IdentityServer consume CommandEmails.Client and CommandEmails.Contracts 0.1.0 from command-emails. IdentityServer also consumes CommandCaptcha.Client and CommandCaptcha.Contracts 0.1.0 from command-captcha and retains its existing CommandQ 0.5.0 dependencies.
 The consumer's `Directory.Packages.props` and pinned source checkout are the
 authoritative version inputs. Retain both versioned package sets in the sibling
 feed so older consumers restore reproducibly. Build the missing package set from
@@ -58,7 +58,7 @@ against the consumer checkout after packing and before locked restore.
 ..\command-q\scripts\set-consumer-package-hashes.ps1 -ConsumerRoot .
 ```
 
-Prepare the service SDKs from their source revisions pinned in each consumer's quality workflow. Run `..\command-jobs\scripts\pack.ps1` and `..\command-emails\scripts\pack.ps1 -LockedMode` as required. For locked Email SDK consumers, use `..\command-emails\scripts\set-email-package-hashes.ps1 -ConsumerRoot .` to match the newly built service package artifacts.
+Prepare the service SDKs from their source revisions pinned in each consumer's quality workflow. Run `..\command-jobs\scripts\pack.ps1`, `..\command-emails\scripts\pack.ps1 -LockedMode`, and `..\command-captcha\scripts\pack.ps1 -LockedMode` as required. For locked Email SDK consumers, use `..\command-emails\scripts\set-email-package-hashes.ps1 -ConsumerRoot .` to match the newly built service package artifacts. For locked Captcha SDK consumers, run `..\command-captcha\scripts\set-captcha-package-hashes.ps1 -ConsumerRoot . -PackageDirectory ..\command-q-build-output`.
 
 Run the command from the consumer checkout. The helper uses the sibling
 `command-q-build-output` feed by default. It updates only `CommandQ.*` content
