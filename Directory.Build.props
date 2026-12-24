@@ -3,6 +3,7 @@
     <IsPackable>true</IsPackable>
     <PackageId>CommandQ.$(MSBuildProjectName)</PackageId>
     <Version>0.5.3</Version>
+    <Version Condition="'$(MSBuildProjectName)' == 'Time' or '$(MSBuildProjectName)' == 'Persistence' or '$(MSBuildProjectName)' == 'Persistence.Migrations'">0.5.4</Version>
     <Authors>CommandQ</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/izrrachgz/command-q</PackageProjectUrl>

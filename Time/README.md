@@ -44,6 +44,13 @@ The converters enforce UTC input/output for `DateTime` and `DateTimeOffset` rath
 
 Use `UtcTime.FormatForPersistence`, `UtcTime.ParseFromPersistence` and `UtcTime.TruncateToPersistencePrecision` when a provider needs the shared representation. Keep timezone display choices in the consuming application; persisted instants remain UTC.
 
+## Idle worker polling
+
+Use one `IdlePollBackoff` per polling loop. Call `NextDelay` after an empty
+poll and pass the result to the worker's existing wakeable wait. Reset after
+work or a wake signal. Set the maximum to the polling interval for fixed
+polling, or choose a higher maximum within the worker's recovery budget.
+
 ## Tests
 
 UTC, serialization, DI, conversion and architecture tests live in [`Time.Test`](../Time.Test/README.md).
