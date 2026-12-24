@@ -18,9 +18,9 @@ Run from a reviewed commit with the SDK selected by `global.json`:
 The build restores only versions recorded by committed lock files, treats NuGet
 advisories as errors, compiles deterministic assemblies, runs package validation,
 and produces one `.nupkg` plus one `.snupkg` per library. The verifier checks
-package identity, repository URL, source commit, project README content, and the
-expected assemblies and portable PDBs. It writes `SHA256SUMS` over all fourteen
-artifacts.
+package identity, the version evaluated by MSBuild for each project, repository
+URL, source commit, project README content, and the expected assemblies and
+portable PDBs. It writes `SHA256SUMS` over all sixteen artifacts.
 
 The build verifies a clean staging directory before copying the verified set to
 `..\command-q-build-output`. Earlier versions can coexist in that feed, and the
@@ -42,7 +42,12 @@ distribution, record:
 
 Consumer workflows pin the `command-q` source revision and build a fresh local
 feed. Different consuming repositories can require different versions at the
-same time. For example, Back, Emails, Captcha and Jobs now restore CommandQ 0.5.3. Back and Email.Api consume CommandJobs 0.1.11 from the Jobs-owned gRPC SDK; Back and IdentityServer consume CommandEmails.Client and CommandEmails.Contracts 0.1.0 from command-emails. IdentityServer also consumes CommandCaptcha.Client and CommandCaptcha.Contracts 0.1.0 from command-captcha and retains its existing CommandQ 0.5.0 dependencies.
+same time. Back, Email and Identity build `CommandQ.Time` 0.5.4 from a separate
+pinned checkout for idle polling. They retain their existing pinned checkouts
+for the rest of the CommandQ dependencies. Back and Email.Api use the
+CommandJobs 0.1.13 SDK and `CommandJobs.Worker` 0.1.14. Publish the pinned
+CommandQ and Jobs source revisions before publishing the consumer workflows
+that reference them.
 The consumer's `Directory.Packages.props` and pinned source checkout are the
 authoritative version inputs. Retain both versioned package sets in the sibling
 feed so older consumers restore reproducibly. Build the missing package set from
