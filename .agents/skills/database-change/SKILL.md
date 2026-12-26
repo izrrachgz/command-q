@@ -5,6 +5,8 @@ description: Verify changes to CommandQ.Persistence query construction, command 
 
 # Database Change
 
+Use [database-design-general](../database-design-general/SKILL.md) and its engine guides for SQL design and provider-specific decisions.
+
 Read [Persistence's public contract](../../../Persistence/README.md) and the [cancellation guide](../../../docs/cancellation.md). Identify the affected providers, public caller and owner of the transaction or session context.
 
 - Compare SQL, parameters, ordering, UTC precision and provider-specific limits. Preserve the same observable result for shared behavior and use provider-specific code where appropriate.

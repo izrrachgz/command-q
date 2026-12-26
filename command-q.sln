@@ -271,6 +271,31 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Persistence.Migrations.Test
 		Persistence.Migrations.Test\README.md = Persistence.Migrations.Test\README.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "database-design-general", "database-design-general", "{CB422C92-F0A4-45C7-B159-8CB50788D90A}"
+	ProjectSection(SolutionItems) = preProject
+		.agents\skills\database-design-general\SKILL.md = .agents\skills\database-design-general\SKILL.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "database-mssql", "database-mssql", "{15577579-1E2F-4D1E-B2CD-571E3FFF56C2}"
+	ProjectSection(SolutionItems) = preProject
+		.agents\skills\database-mssql\SKILL.md = .agents\skills\database-mssql\SKILL.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "database-mysql", "database-mysql", "{7FD84608-66F4-42A0-8B91-5F7B36491D1F}"
+	ProjectSection(SolutionItems) = preProject
+		.agents\skills\database-mysql\SKILL.md = .agents\skills\database-mysql\SKILL.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "database-postgres", "database-postgres", "{48F3A29A-9E67-4E88-90B3-331B77C483C5}"
+	ProjectSection(SolutionItems) = preProject
+		.agents\skills\database-postgres\SKILL.md = .agents\skills\database-postgres\SKILL.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "database-sqlite", "database-sqlite", "{3C2AF3DB-FB67-4D82-BD17-788513C68975}"
+	ProjectSection(SolutionItems) = preProject
+		.agents\skills\database-sqlite\SKILL.md = .agents\skills\database-sqlite\SKILL.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -537,5 +562,10 @@ Global
 		{14F500F0-F3A9-4621-9FE6-1F77782EB051} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{37AAEEC9-F6B9-419A-B3F8-B2B8311F6641} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{B2DAD938-7C54-4821-A85F-EA0D053BF712} = {F2E35B3E-9711-EDEC-6202-DB40BDEED14A}
+		{CB422C92-F0A4-45C7-B159-8CB50788D90A} = {C44CD4CB-976B-1105-3568-EBEC1C9C74A2}
+		{15577579-1E2F-4D1E-B2CD-571E3FFF56C2} = {C44CD4CB-976B-1105-3568-EBEC1C9C74A2}
+		{7FD84608-66F4-42A0-8B91-5F7B36491D1F} = {C44CD4CB-976B-1105-3568-EBEC1C9C74A2}
+		{48F3A29A-9E67-4E88-90B3-331B77C483C5} = {C44CD4CB-976B-1105-3568-EBEC1C9C74A2}
+		{3C2AF3DB-FB67-4D82-BD17-788513C68975} = {C44CD4CB-976B-1105-3568-EBEC1C9C74A2}
 	EndGlobalSection
 EndGlobal
