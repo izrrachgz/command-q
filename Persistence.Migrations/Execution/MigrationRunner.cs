@@ -31,15 +31,14 @@ internal sealed class MigrationRunner(
         if (repository.Db.Connection is not DbConnection connection)
             throw new InvalidOperationException("The migration provider must support DbConnection.");
         await connection.OpenAsync(cancellationToken);
-        if (settings.Engine == DatabaseEngine.PgSql)
+        var dialect = new MigrationDialect(settings.Engine, table);
+        if (dialect.ConfigureSessionSql is string setupSql)
         {
             await using var command = connection.CreateCommand();
-            command.CommandText = "SET search_path TO public";
+            command.CommandText = setupSql;
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
         logger.Checking(registration.Owner, settings.Engine.ToString());
-
-        var dialect = new MigrationDialect(settings.Engine, table);
         await using var session = new MigrationSession(connection, dialect);
         try
         {

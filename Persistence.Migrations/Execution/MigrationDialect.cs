@@ -54,6 +54,14 @@ internal sealed class MigrationDialect(DatabaseEngine engine, string historyTabl
         FROM {History} ORDER BY {Quote("MigrationId")}
         """;
 
+    public string? ConfigureSessionSql => engine switch
+    {
+        DatabaseEngine.PgSql => "SET search_path TO public; SET lock_timeout = '5s'; SET statement_timeout = '120s';",
+        DatabaseEngine.MsSql => "SET LOCK_TIMEOUT 5000;",
+        DatabaseEngine.MySql => "SET SESSION default_storage_engine = InnoDB; SET SESSION lock_wait_timeout = 5;",
+        _ => null
+    };
+
     public string? LockSql => engine switch
     {
         DatabaseEngine.PgSql => "SELECT pg_advisory_lock(572415881)",
