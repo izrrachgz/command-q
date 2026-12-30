@@ -53,9 +53,35 @@ namespace Messaging.Wolverine.RabbitMq.DependencyInjection
             wolverineOptions.BrokerInitializationTimeout = messagingOptions.BrokerInitializationTimeout;
             wolverineOptions.Tracking.EnableMessageCausationTracking = true;
             wolverineOptions.Services.TryAddScoped<IMessageSender, WolverineMessageSender>();
+            wolverineOptions.Services.TryAddScoped<IRabbitMqQueueSender, RabbitMqQueueSender>();
             wolverineOptions.Services.TryAddScoped(WolverineMessageContextFactory.Create);
 
             return new RabbitMqMessagingBuilder(wolverineOptions, transport, messagingOptions.UseQuorumQueues);
+        }
+
+        /// <summary>
+        /// Connects to an operator-provisioned RabbitMQ fanout topology using its own broker registration.
+        /// </summary>
+        public static RabbitMqFanoutBuilder UseCommandQExternalRabbitMqFanout(
+            this WolverineOptions options, string brokerName, Uri connection)
+        {
+            ArgumentNullException.ThrowIfNull(options);
+            ArgumentException.ThrowIfNullOrWhiteSpace(brokerName);
+            ArgumentNullException.ThrowIfNull(connection);
+
+            var broker = new BrokerName(brokerName);
+            var transport = options.AddNamedRabbitMqBroker(broker, factory => factory.Uri = connection);
+            transport.DisableSystemRequestReplyQueueDeclaration();
+            transport.DisableDeadLetterQueueing();
+            transport.ConfigureChannelCreation(channel =>
+            {
+                channel.PublisherConfirmationsEnabled = true;
+                channel.PublisherConfirmationTrackingEnabled = true;
+            });
+
+            options.Services.TryAddScoped<IMessageSender, WolverineMessageSender>();
+            options.Services.TryAddScoped(WolverineMessageContextFactory.Create);
+            return new RabbitMqFanoutBuilder(options, broker);
         }
 
         private static void validate(RabbitMqMessagingOptions options)

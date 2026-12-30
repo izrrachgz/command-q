@@ -61,6 +61,19 @@ namespace Messaging.Wolverine.RabbitMq.Test
             Assert.False(options.SingleActiveConsumer);
         }
 
+        [Fact]
+        public void Fanout_Subscriber_Shares_The_Queue_Registration_Guard()
+        {
+            var options = new WolverineOptions();
+            var builder = options.UseCommandQMessagingWithRabbitMq("amqp://guest:guest@localhost:5672/");
+
+            builder.RouteToFanout<TestMessage>("test-exchange");
+            builder.AddFanoutSubscriber<TestMessage, TestMessageHandler>("test-exchange", "test-replica", singleActiveConsumer: true);
+
+            Assert.Contains(options.Services, registration => registration.ServiceType == typeof(IRabbitMqQueueSender));
+            Assert.Throws<InvalidOperationException>(() => builder.AddQueueWorker<TestMessage, TestMessageHandler>("test-replica"));
+        }
+
         private sealed record TestMessage(string Value);
 
         private sealed class TestMessageHandler : IMessageHandler<TestMessage>

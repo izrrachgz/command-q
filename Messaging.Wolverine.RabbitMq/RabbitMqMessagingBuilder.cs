@@ -16,6 +16,7 @@ namespace Messaging.Wolverine.RabbitMq
     {
         private const string SingleActiveConsumerArgument = "x-single-active-consumer";
         private readonly HashSet<(Type MessageType, string QueueName)> _routes = [];
+        private readonly HashSet<(Type MessageType, string ExchangeName)> _fanoutRoutes = [];
         private readonly HashSet<string> _singleActiveConsumerQueues = new(StringComparer.Ordinal);
         private readonly HashSet<string> _workerQueues = new(StringComparer.Ordinal);
         private readonly RabbitMqTransportExpression _transport;
@@ -66,15 +67,7 @@ namespace Messaging.Wolverine.RabbitMq
             configure?.Invoke(workerOptions);
             validate(workerOptions);
 
-            if (!_workerQueues.Add(queueName))
-            {
-                throw new InvalidOperationException($"Queue '{queueName}' already has a worker registration in this host.");
-            }
-
-            if (workerOptions.SingleActiveConsumer)
-            {
-                _singleActiveConsumerQueues.Add(queueName);
-            }
+            registerQueue(queueName, workerOptions.SingleActiveConsumer);
 
             RouteToQueue<TMessage>(queueName);
             _wolverineOptions.Services.TryAddTransient<THandler>();
@@ -88,6 +81,51 @@ namespace Messaging.Wolverine.RabbitMq
                 .MaximumParallelMessages(workerOptions.MaxDegreeOfParallelism);
 
             return this;
+        }
+
+        /// <summary>Publishes events inline to a fanout exchange using the configured broker confirms.</summary>
+        public RabbitMqMessagingBuilder RouteToFanout<TMessage>(string exchangeName) where TMessage : class
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(exchangeName);
+            if (_fanoutRoutes.Add((typeof(TMessage), exchangeName)))
+                _wolverineOptions.PublishMessage<TMessage>().ToRabbitExchange(exchangeName).SendInline();
+
+            return this;
+        }
+
+        /// <summary>Registers an ordered receiver with a dedicated queue bound to a fanout exchange.</summary>
+        public RabbitMqMessagingBuilder AddFanoutSubscriber<TMessage, THandler>(
+            string exchangeName, string queueName, bool singleActiveConsumer = false)
+            where TMessage : class
+            where THandler : class
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(exchangeName);
+            addOrderedListener<TMessage, THandler>(queueName, singleActiveConsumer);
+            _transport.DeclareExchange(exchangeName, exchange => exchange.BindQueue(queueName, string.Empty));
+            return this;
+        }
+
+        private void addOrderedListener<TMessage, THandler>(string queueName, bool singleActiveConsumer)
+            where TMessage : class
+            where THandler : class
+        {
+            validateQueueName(queueName);
+            registerQueue(queueName, singleActiveConsumer);
+            _wolverineOptions.Discovery.IncludeType<THandler>();
+            _wolverineOptions.ListenToRabbitQueue(queueName, queue => configureQueue(queue, queueName))
+                .DefaultIncomingMessage<TMessage>()
+                .PreFetchCount(1)
+                .ProcessInline()
+                .AddStickyHandler(typeof(THandler));
+        }
+
+        private void registerQueue(string queueName, bool singleActiveConsumer)
+        {
+            if (!_workerQueues.Add(queueName))
+                throw new InvalidOperationException($"Queue '{queueName}' already has a worker registration in this host.");
+
+            if (singleActiveConsumer)
+                _singleActiveConsumerQueues.Add(queueName);
         }
 
         private void configureQueue(IRabbitMqQueue queue, string queueName)

@@ -51,6 +51,8 @@ poll and pass the result to the worker's existing wakeable wait. Reset after
 work or a wake signal. Set the maximum to the polling interval for fixed
 polling, or choose a higher maximum within the worker's recovery budget.
 
+`CoalescingWakeSignal` holds one pending notification for a single worker. Call `Notify()` to wake it and pass `TimeProvider` and a cancellation token to `WaitAsync`. The wait returns `true` for a notification, `false` at the deadline, and propagates caller cancellation.
+
 ## Tests
 
 UTC, serialization, DI, conversion and architecture tests live in [`Time.Test`](../Time.Test/README.md).

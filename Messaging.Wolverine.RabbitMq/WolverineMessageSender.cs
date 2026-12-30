@@ -15,7 +15,7 @@ namespace Messaging.Wolverine.RabbitMq
             ArgumentNullException.ThrowIfNull(message);
             cancellationToken.ThrowIfCancellationRequested();
 
-            await messageBus.SendAsync(message, createDeliveryOptions(options)).AsTask().WaitAsync(cancellationToken);
+            await messageBus.SendAsync(message, CreateDeliveryOptions(options)).AsTask().WaitAsync(cancellationToken);
         }
 
         public async ValueTask PublishAsync<TMessage>(
@@ -27,7 +27,7 @@ namespace Messaging.Wolverine.RabbitMq
             ArgumentNullException.ThrowIfNull(message);
             cancellationToken.ThrowIfCancellationRequested();
 
-            await messageBus.PublishAsync(message, createDeliveryOptions(options)).AsTask().WaitAsync(cancellationToken);
+            await messageBus.PublishAsync(message, CreateDeliveryOptions(options)).AsTask().WaitAsync(cancellationToken);
         }
 
         public async ValueTask ScheduleAsync<TMessage>(
@@ -40,12 +40,12 @@ namespace Messaging.Wolverine.RabbitMq
             ArgumentNullException.ThrowIfNull(message);
             cancellationToken.ThrowIfCancellationRequested();
 
-            DeliveryOptions deliveryOptions = createDeliveryOptions(options);
+            DeliveryOptions deliveryOptions = CreateDeliveryOptions(options);
             deliveryOptions.ScheduledTime = deliverAtUtc.ToUniversalTime();
             await messageBus.SendAsync(message, deliveryOptions).AsTask().WaitAsync(cancellationToken);
         }
 
-        private static DeliveryOptions createDeliveryOptions(MessageSendOptions? options)
+        internal static DeliveryOptions CreateDeliveryOptions(MessageSendOptions? options)
         {
             if (options is null)
             {

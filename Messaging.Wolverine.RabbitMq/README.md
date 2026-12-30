@@ -52,6 +52,16 @@ builder.Host.UseWolverine(options =>
 });
 ```
 
+## Ordered delivery and fanout
+
+Use `RouteToFanout<TMessage>` for an inline publisher on a fanout exchange and `AddFanoutSubscriber<TMessage, THandler>` for each application's dedicated queue. Supply a distinct queue for every independently maintained receiver that needs every event. Ordered listeners use inline acknowledgement and prefetch one.
+
+The ordered registration APIs accept explicit Wolverine handler types and set the default incoming message type. Configure handler activation and delivery retry policy in the consuming host.
+
+## Named queue delivery
+
+Use `IRabbitMqQueueSender.SendAsync` for a caller-selected, provisioned queue. It uses Wolverine's configured endpoint and accepts the same metadata options as `IMessageSender`.
+
 ## Reliability defaults
 
 - Durable, non-auto-delete queues.
@@ -93,3 +103,7 @@ publish smoke test as separate gates.
 Keep RabbitMQ connection strings in secret storage. Do not place credentials, access tokens, large files or unnecessary personal data in message
 bodies or headers. This adapter does not enable enhanced exception metadata in broker dead-letter headers because exception text and stack traces
 can expose application data.
+
+## Externally provisioned fanout
+
+Use `UseCommandQExternalRabbitMqFanout` for a dedicated connection with operator-managed exchanges, bindings and queues. Publishing uses broker confirmations. Each subscriber invokes only its registered handler, one delivery at a time. Provision topology with an operator account and give service principals permission only to publish to their exchange or consume from their queue. This connection does not declare reply or dead-letter resources and does not supply the direct queue sender.
