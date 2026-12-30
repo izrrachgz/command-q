@@ -4,7 +4,7 @@
     <PackageId>CommandQ.$(MSBuildProjectName)</PackageId>
     <Version>0.5.3</Version>
     <Version Condition="'$(MSBuildProjectName)' == 'Persistence' or '$(MSBuildProjectName)' == 'Persistence.Migrations'">0.5.4</Version>
-    <Version Condition="'$(MSBuildProjectName)' == 'Messaging.Wolverine.RabbitMq'">0.5.6</Version>
+    <Version Condition="'$(MSBuildProjectName)' == 'Messaging.Wolverine.RabbitMq'">0.5.7</Version>
     <Version Condition="'$(MSBuildProjectName)' == 'Time'">0.5.5</Version>
     <Authors>CommandQ</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

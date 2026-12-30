@@ -54,13 +54,13 @@ builder.Host.UseWolverine(options =>
 
 ## Ordered delivery and fanout
 
-Use `RouteToFanout<TMessage>` for an inline publisher on a fanout exchange and `AddFanoutSubscriber<TMessage, THandler>` for each application's dedicated queue. Supply a distinct queue for every independently maintained receiver that needs every event. Ordered listeners use inline acknowledgement and prefetch one.
+Use `RouteToFanout<TMessage>` for an inline publisher on a fanout exchange and `AddFanoutSubscriber<TMessage, THandler>` for each application's dedicated queue. Supply a distinct queue for every independently maintained receiver that needs every event. Use `AddOrderedQueueWorker<TMessage, THandler>` for one work queue with optional single-active-consumer failover. Ordered listeners use inline acknowledgement and prefetch one.
 
-The ordered registration APIs accept explicit Wolverine handler types and set the default incoming message type. Configure handler activation and delivery retry policy in the consuming host.
+Ordered registration selects the default incoming message type and binds the declared handler to that listener. Different queues can handle the same message type with different handlers in one host. The consuming host owns its handler activation, retry policy and idempotency.
 
 ## Named queue delivery
 
-Use `IRabbitMqQueueSender.SendAsync` for a caller-selected, provisioned queue. It uses Wolverine's configured endpoint and accepts the same metadata options as `IMessageSender`.
+Use `IRabbitMqQueueSender.SendAsync` for a caller-selected, provisioned queue. It uses Wolverine's configured endpoint and accepts the same metadata options as `IMessageSender`. For broker-backed scheduling, `IRabbitMqQueueSender.ScheduleAsync` sends persistent web-default JSON to a RabbitMQ 4.4 or later quorum queue, requires a valid route, and waits for publisher confirmation. It carries the Wolverine message identity and rounds sub-millisecond delivery times up. This is a separate adapter capability from the existing `IMessageSender.ScheduleAsync`.
 
 ## Reliability defaults
 
@@ -106,4 +106,4 @@ can expose application data.
 
 ## Externally provisioned fanout
 
-Use `UseCommandQExternalRabbitMqFanout` for a dedicated connection with operator-managed exchanges, bindings and queues. Publishing uses broker confirmations. Each subscriber invokes only its registered handler, one delivery at a time. Provision topology with an operator account and give service principals permission only to publish to their exchange or consume from their queue. This connection does not declare reply or dead-letter resources and does not supply the direct queue sender.
+Use `UseCommandQExternalRabbitMqFanout` for a named connection with operator-managed exchanges, bindings and queues. Call `RouteToFanout<TMessage>` to register a publisher or `AddFanoutSubscriber<TMessage, THandler>` to attach to a provisioned queue. Publisher confirms and ordered, endpoint-bound handling work with dedicated publisher and consumer credentials. The transport registers only its explicit fanout routes. The default work connection owns direct queue sending and any work-queue scheduling.

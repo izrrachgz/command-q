@@ -105,6 +105,20 @@ namespace Messaging.Wolverine.RabbitMq
             return this;
         }
 
+        /// <summary>Registers a work queue with ordered handling and inline publishing.</summary>
+        public RabbitMqMessagingBuilder AddOrderedQueueWorker<TMessage, THandler>(
+            string queueName, bool singleActiveConsumer = false)
+            where TMessage : class
+            where THandler : class
+        {
+            addOrderedListener<TMessage, THandler>(queueName, singleActiveConsumer);
+            if (_routes.Add((typeof(TMessage), queueName)))
+                _wolverineOptions.PublishMessage<TMessage>()
+                    .ToRabbitQueue(queueName, queue => configureQueue(queue, queueName)).SendInline();
+
+            return this;
+        }
+
         private void addOrderedListener<TMessage, THandler>(string queueName, bool singleActiveConsumer)
             where TMessage : class
             where THandler : class

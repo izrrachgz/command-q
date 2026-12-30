@@ -40,14 +40,20 @@ distribution, record:
 
 ## Builds from pinned source in consumer CI
 
-Consumer workflows pin the `command-q` source revision and build a fresh local
-feed. Different consuming repositories can require different versions at the
-same time. Back, Email and Identity build `CommandQ.Time` 0.5.4 from a separate
-pinned checkout for idle polling. They retain their existing pinned checkouts
-for the rest of the CommandQ dependencies. Back and Email.Api use the
-CommandJobs 0.1.13 SDK and `CommandJobs.Worker` 0.1.14. Publish the pinned
-CommandQ and Jobs source revisions before publishing the consumer workflows
-that reference them.
+Consumer workflows build a local feed from pinned source revisions. A single
+consumer can need more than one CommandQ source revision when its package
+versions differ. The committed Identity and Back revocation changes and Jobs.Api
+pin the RabbitMQ adapter 0.5.6 from CommandQ commit `818c647`. Command Emails and the current Jobs
+worker source use `CommandQ.Time` 0.5.5 from that revision. Back still pins
+Time 0.5.4. Back and Email.Api pin the CommandJobs 0.1.13 SDK and
+`CommandJobs.Worker` 0.1.14. Identity account-email dispatch uses the RabbitMQ adapter 0.5.7 with native
+delayed delivery. Keep the earlier 0.5.6 artifact available for consumers
+that still pin it.
+
+Check each consumer's quality-workflow source refs against its package pins
+before release. A local feed can supply a package that an older workflow source
+ref cannot build. Publish the package source revisions before updating consumer
+workflow refs.
 The consumer's `Directory.Packages.props` and pinned source checkout are the
 authoritative version inputs. Retain both versioned package sets in the sibling
 feed so older consumers restore reproducibly. Build the missing package set from

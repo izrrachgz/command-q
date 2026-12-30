@@ -54,6 +54,7 @@ namespace Messaging.Wolverine.RabbitMq.DependencyInjection
             wolverineOptions.Tracking.EnableMessageCausationTracking = true;
             wolverineOptions.Services.TryAddScoped<IMessageSender, WolverineMessageSender>();
             wolverineOptions.Services.TryAddScoped<IRabbitMqQueueSender, RabbitMqQueueSender>();
+            wolverineOptions.Services.TryAddSingleton(_ => new RabbitMqScheduledPublisher(connectionString));
             wolverineOptions.Services.TryAddScoped(WolverineMessageContextFactory.Create);
 
             return new RabbitMqMessagingBuilder(wolverineOptions, transport, messagingOptions.UseQuorumQueues);
