@@ -10,9 +10,9 @@
       },
       "Microsoft.Extensions.DependencyInjection": {
         "type": "Direct",
-        "requested": "[11.0.0, )",
-        "resolved": "11.0.0",
-        "contentHash": "KygQMITBDDPXw7+AAgdwQvVAaTXuDsc1iCAuvhO73ERxKX+d92cdbgZmpoYF7DIUq2hfs/yO2KD87uIreRy3MA=="
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "jP60yZEsYAVbGHSGHF8oi/QBdDo+X1D0iH21/19Wv5BcUxhCILwjNS3qMAn+IDLiAceN9wXCvBx1VWUaT6Z4YQ=="
       },
       "Microsoft.NET.Test.Sdk": {
         "type": "Direct",
@@ -300,7 +300,7 @@
         "type": "Project",
         "dependencies": {
           "CommandQ.Common": "[0.5.3, )",
-          "CommandQ.Time": "[0.5.3, )",
+          "CommandQ.Time": "[0.5.5, )",
           "Microsoft.Bcl.Cryptography": "[10.0.16, )",
           "Microsoft.Data.SqlClient": "[8.0.0, )",
           "Microsoft.Extensions.Configuration.Binder": "[11.0.0, )",
@@ -316,7 +316,7 @@
       "CommandQ.Persistence.Migrations": {
         "type": "Project",
         "dependencies": {
-          "CommandQ.Persistence": "[0.5.3, )"
+          "CommandQ.Persistence": "[0.5.4, )"
         }
       },
       "CommandQ.Time": {
